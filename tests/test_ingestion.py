@@ -11,11 +11,11 @@ import pytest
 from sqlalchemy import create_engine, select
 from sqlalchemy.orm import Session
 
+from app.application.product_reviews import resolve_review
 from app.application.receipt_ingestion import (
     ReceiptIngestionService,
     price_comparison,
 )
-from app.domain.normalization.pipeline import AIProductProposer
 from app.infrastructure.db.orm import (
     Base, Family, NormalizationReview, Product, ProductAlias,
     ProductPriceHistory, Receipt, ReceiptLine, Supermarket,
@@ -28,21 +28,12 @@ MAKRO = (FIXTURES / "makro_ticket.txt").read_text(encoding="utf-8")
 LIDL = (FIXTURES / "lidl_ticket.txt").read_text(encoding="utf-8")
 
 
-class FakeAIProposer(AIProductProposer):
-    """Deterministic synthetic proposer; no external AI calls."""
-
-    def __init__(self, mapping: dict[str, uuid.UUID]):
-        self.mapping = mapping
-        self.calls = 0
-
-    def propose(self, alias_text: str, context: dict):
-        self.calls += 1
-        if alias_text in self.mapping:
-            return {
-                "existing_product_id": str(self.mapping[alias_text]),
-                "confidence": 0.92,
-            }
-        return None
+def answer(session, family, text, product):
+    """The household says which product a pending line is."""
+    review = session.scalars(select(NormalizationReview).join(
+        ReceiptLine, ReceiptLine.id == NormalizationReview.receipt_line_id
+    ).where(NormalizationReview.alias_text == text, NormalizationReview.status == "pending")).first()
+    assert resolve_review(session, family.id, review.id, product_id=product.id)["resolved"] >= 1
 
 
 @pytest.fixture
@@ -120,21 +111,16 @@ def test_makro_ingestion_exact_fuzzy_and_review(session, seed):
     assert all(p.unit == "kg" for p in delta_prices)
 
 
-def test_lidl_ai_normalization_then_free_second_time(session, seed):
-    # First ingestion resolves fictional cross-store aliases with a deterministic stub
-    ai = FakeAIProposer({
-        "ALFA CATALITIC QX": seed["alpha"].id,
-        "BETA HELICOIDAL ZY": seed["beta"].id,
-    })
+def test_lidl_household_answers_then_recognized_second_time(session, seed):
+    # First ingestion leaves the fictional cross-store texts to the household.
     parsed = LidlParser().parse(LIDL)
-    res1 = ReceiptIngestionService(session, ai_proposer=ai).ingest(
-        parsed, seed["family"].id
-    )
-    assert res1.matched_ai == 2
-    assert res1.aliases_learned == 2
-    assert ai.calls > 0
+    res1 = ReceiptIngestionService(session).ingest(parsed, seed["family"].id)
+    assert {"ALFA CATALITIC QX", "BETA HELICOIDAL ZY"} <= set(res1.review_items)
+    assert res1.aliases_learned == 0
+    answer(session, seed["family"], "ALFA CATALITIC QX", seed["alpha"])
+    answer(session, seed["family"], "BETA HELICOIDAL ZY", seed["beta"])
 
-    # 2ª ingesta (misma compra recurrente): SIN IA → ahora es exact.
+    # 2ª ingesta (misma compra recurrente): ahora es exact.
     res2 = ReceiptIngestionService(session).ingest(parsed, seed["family"].id)
     matched_before_review = res2.matched_exact
     assert matched_before_review >= 2  # both synthetic aliases have been learned
@@ -151,10 +137,10 @@ def test_price_comparison_own_data(session, seed):
     ReceiptIngestionService(session).ingest(
         MakroParser().parse(MAKRO), seed["family"].id
     )
-    ai = FakeAIProposer({"ALFA CATALITIC QX": seed["alpha"].id})
-    ReceiptIngestionService(session, ai_proposer=ai).ingest(
+    ReceiptIngestionService(session).ingest(
         LidlParser().parse(LIDL), seed["family"].id
     )
+    answer(session, seed["family"], "ALFA CATALITIC QX", seed["alpha"])
     comp = price_comparison(session, seed["alpha"].id, seed["family"].id)
     markets = {c["supermarket"]: c for c in comp}
     assert "Makro" in markets and "Lidl" in markets

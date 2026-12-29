@@ -6,8 +6,8 @@ import pytest
 from sqlalchemy import create_engine, select
 from sqlalchemy.orm import Session
 
+from app.application.product_reviews import ReviewNotFound, resolve_review
 from app.application.receipt_ingestion import ReceiptIngestionService, price_comparison
-from app.domain.normalization.pipeline import AIProductProposer
 from app.domain.receipts.models import FieldConfidence, ParsedLine, ParsedReceipt
 from app.infrastructure.db.orm import (
     Base, Family, NormalizationReview, Product, ProductAlias,
@@ -92,44 +92,38 @@ def test_specific_market_then_own_family_precedence(data):
     assert matcher.match("PRIORITY", market.id, a.id).product_id == shared.id
 
 
-class Proposal(AIProductProposer):
-    def __init__(self, payload):
-        self.payload = payload
-        self.contexts = []
-
-    def propose(self, alias_text, context):
-        self.contexts.append(context)
-        return self.payload
+def answer(session, family, product):
+    review = session.execute(select(NormalizationReview).join(ReceiptLine).join(Receipt).where(
+        Receipt.family_id == family.id, NormalizationReview.status == "pending")).scalar_one()
+    return resolve_review(session, family.id, review.id, product_id=product.id)
 
 
-@pytest.mark.parametrize("invalid_id", ["private", "malformed"])
-def test_ai_private_or_invalid_product_is_rejected_without_review_leak(data, invalid_id):
+def test_private_product_of_another_family_is_rejected_without_changes(data):
+    # Unknown or foreign products proposed by AI are covered in tests/test_ai_suggestions.py.
     session, a, b, market, _, private, _ = data
-    proposed_id = str(private.id) if invalid_id == "private" else "not-a-uuid"
-    ai = Proposal({"existing_product_id": proposed_id, "confidence": 0.99,
-                   "private_note": "provider response must not enter family B review"})
-    result = ReceiptIngestionService(session, ai).ingest(parsed(), b.id)
+    result = ReceiptIngestionService(session).ingest(parsed(), b.id)
+    with pytest.raises(ReviewNotFound):
+        answer(session, b, private)
     line = session.execute(select(ReceiptLine).where(ReceiptLine.receipt_id == result.receipt_id)).scalar_one()
     review = session.execute(select(NormalizationReview).where(NormalizationReview.receipt_line_id == line.id)).scalar_one()
-    assert line.product_id is None and result.matched_ai == 0
+    assert line.product_id is None and review.status == "pending"
     assert review.ai_proposal is None
-    assert ai.contexts == [{"supermarket_id": str(market.id), "family_id": str(b.id)}]
     assert session.execute(select(ProductAlias)).scalars().all() == []
 
 
 def test_learned_alias_is_private_even_for_a_shared_product(data):
     session, a, b, market, _, _, shared = data
-    ai = Proposal({"existing_product_id": str(shared.id), "confidence": 0.95})
-    one = ReceiptIngestionService(session, ai).ingest(parsed("FAMILY CUSTOM ALIAS"), a.id)
-    assert one.aliases_learned == 1
+    ReceiptIngestionService(session).ingest(parsed("FAMILY CUSTOM ALIAS"), a.id)
+    assert answer(session, a, shared)["resolved"] == 1
     alias = session.execute(select(ProductAlias)).scalar_one()
     assert alias.family_id == a.id and alias.product_id == shared.id
     assert ExactMatcher(session).match("FAMILY CUSTOM ALIAS", market.id, b.id) is None
     assert FuzzyMatcher(session).match("FAMILY CUSTOM ALIA", market.id, b.id) is None
     again = ReceiptIngestionService(session).ingest(parsed("FAMILY CUSTOM ALIAS"), a.id)
     assert again.matched_exact == 1 and again.aliases_learned == 0
-    other = ReceiptIngestionService(session, ai).ingest(parsed("FAMILY CUSTOM ALIAS"), b.id)
-    assert other.matched_ai == 1 and other.aliases_learned == 1
+    other = ReceiptIngestionService(session).ingest(parsed("FAMILY CUSTOM ALIAS"), b.id)
+    assert other.matched_exact == 0 and other.sent_to_review == 1
+    assert answer(session, b, shared)["resolved"] == 1
     assert len(session.execute(select(ProductAlias)).scalars().all()) == 2
 
 

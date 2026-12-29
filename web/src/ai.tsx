@@ -37,15 +37,18 @@ export function AiPermission({api}:{api:Api}){
  </section>;
 }
 
-type Preview = {items:{id:string;text:string;product_ids:string[]}[];products:{id:string;name:string}[];excluded:{text:string;reason:'private'|'too_long'}[];waiting:number;fingerprint:string};
+type Preview = {items:{id:string;text:string;product_ids:string[]}[];products:{id:string;name:string}[];excluded:{text:string;reason:'private'|'too_long'|'attempts'}[];waiting:number;fingerprint:string};
+type Sent = {proposed:number;unknown:number};
+const staysBecause={private:'Puede tener un dato personal.',too_long:'Es demasiado largo.',attempts:'La IA ya lo ha intentado tres veces.'};
 const count=(n:number,one:string,many:string)=>`${n} ${n===1?one:many}`;
 const toggled=(list:string[],id:string)=>list.includes(id)?list.filter(x=>x!==id):[...list,id];
 
-/** Shows what would leave for the AI. This version has no way to send it. */
-export function AiPreview({api,doubts}:{api:Api;doubts:unknown}){
+/** Shows what would leave for the AI and sends only what stays checked. */
+export function AiPreview({api,doubts,onSent}:{api:Api;doubts:unknown;onSent:()=>Promise<void>}){
  const [enabled,setEnabled]=useState(false);
  const [preview,setPreview]=useState<Preview|null>(null);
  const [removed,setRemoved]=useState<string[]>([]);
+ const [result,setResult]=useState('');
  const [busy,setBusy]=useState(false);
  const [error,setError]=useState('');
  useEffect(()=>{let active=true;api('ai/settings').then(r=>{if(active)setEnabled(!!r.enabled);}).catch(()=>{});return()=>{active=false;};},[]);
@@ -53,29 +56,39 @@ export function AiPreview({api,doubts}:{api:Api;doubts:unknown}){
  useEffect(()=>setPreview(null),[doubts]);
  if(!enabled)return null;
  async function open(){
-  setBusy(true);setError('');
+  setBusy(true);setError('');setResult('');
   try{setPreview(await api('product-suggestions/preview','POST'));setRemoved([]);}
   catch(e){setError(e instanceof Error?e.message:'No se ha podido preparar. Puedes reintentar.');}
   finally{setBusy(false);}
  }
+ async function send(shown:Preview){
+  setBusy(true);setError('');
+  const taken=(list:{id:string}[])=>list.map(x=>x.id).filter(id=>removed.includes(id));
+  try{
+   const sent:Sent=await api('product-suggestions','POST',{fingerprint:shown.fingerprint,removed_items:taken(shown.items),removed_products:taken(shown.products)});
+   setResult((sent.proposed?`La IA propone ${count(sent.proposed,'producto','productos')}. ${sent.proposed===1?'Míralo':'Míralos'} en la lista y decide tú.`:'La IA no ha reconocido ningún producto.')+(sent.proposed&&sent.unknown?` No sabe ${count(sent.unknown,'texto','textos')}.`:''));
+  }catch(e){setError(e instanceof Error?e.message:'No sabemos si la IA ha respondido. Puedes seguir a mano.');}
+  // Whatever happened, these texts have to be read again before another try.
+  finally{setPreview(null);await onSent().catch(()=>{});setBusy(false);}
+ }
  if(!preview)return <section className="panel access-panel ai-preview" aria-label="Pedir ayuda a la IA">
   <h2>¿Te ayuda la IA?</h2><p>Primero verás los textos que saldrían de vuestra casa. Al pulsar no se envía nada.</p>
-  {error&&<div className="alert" role="alert">{error}</div>}
+  {error&&<div className="alert" role="alert">{error}</div>}{result&&<div className="notice" role="status">{result}</div>}
   <button type="button" className="secondary" disabled={busy} onClick={()=>void open()}>{busy?'Preparando…':'Ver qué se enviaría'}</button>
  </section>;
  const kept=preview.items.filter(i=>!removed.includes(i.id));
  // A name only goes with a text that uses it.
  const names=preview.products.filter(p=>kept.some(i=>i.product_ids.includes(p.id)));
- const choice=(id:string,label:string)=><label className="check" key={id}><input type="checkbox" checked={!removed.includes(id)} onChange={()=>setRemoved(toggled(removed,id))}/><span>{label}</span></label>;
+ const choice=(id:string,label:string)=><label className="check" key={id}><input type="checkbox" disabled={busy} checked={!removed.includes(id)} onChange={()=>setRemoved(toggled(removed,id))}/><span>{label}</span></label>;
  return <section className="panel access-panel ai-preview" aria-label="Pedir ayuda a la IA">
   <h2>Esto es lo que saldría</h2>
   <p>Léelo y quita lo que incluya un nombre de persona, una dirección u otro dato vuestro. La app no los reconoce todos.</p>
   {!preview.items.length&&<p>Ahora no hay ningún texto que se pueda enviar.</p>}
   {!!preview.items.length&&<fieldset><legend>Textos de vuestros tickets</legend>{preview.items.map(i=>choice(i.id,i.text))}</fieldset>}
   {!!names.length&&<fieldset><legend>Nombres de productos parecidos</legend>{names.map(p=>choice(p.id,p.name))}</fieldset>}
-  {!!preview.excluded.length&&<div className="ai-stays"><h3>Se queda en casa</h3><ul>{preview.excluded.map(e=><li key={e.text}><strong>{e.text}</strong> {e.reason==='private'?'Puede tener un dato personal.':'Es demasiado largo.'}</li>)}</ul></div>}
+  {!!preview.excluded.length&&<div className="ai-stays"><h3>Se queda en casa</h3><ul>{preview.excluded.map(e=><li key={e.text}><strong>{e.text}</strong> {staysBecause[e.reason]}</li>)}</ul></div>}
   {preview.waiting>0&&<p>{count(preview.waiting,'texto espera','textos esperan')} a otra consulta.</p>}
-  <p role="status"><strong>{kept.length===1?'Saldría':'Saldrían'} {count(kept.length,'texto','textos')} y {count(names.filter(p=>!removed.includes(p.id)).length,'nombre','nombres')}.</strong> Esta versión todavía no envía nada.</p>
-  <button type="button" className="secondary" onClick={()=>setPreview(null)}>Cerrar</button>
+  <p role="status"><strong>{kept.length===1?'Saldría':'Saldrían'} {count(kept.length,'texto','textos')} y {count(names.filter(p=>!removed.includes(p.id)).length,'nombre','nombres')}.</strong> Los recibe Anthropic, la empresa de Claude.</p>
+  <div className="access-confirm">{!!kept.length&&<button type="button" className="primary" disabled={busy} onClick={()=>void send(preview)}>{busy?'Preguntando…':'Enviar a la IA'}</button>}<button type="button" className="secondary" disabled={busy} onClick={()=>setPreview(null)}>Cerrar</button></div>
  </section>;
 }

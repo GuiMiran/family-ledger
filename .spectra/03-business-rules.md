@@ -1,8 +1,8 @@
 # 03 · Reglas de negocio
 - BR-001 MUST: En el formato Makro observado, los importes de línea son netos: suma de líneas menos descuentos netos debe reconciliarse con total pagado menos IVA. Fuente: parser Makro existente y tickets; no es una afirmación sobre todos los formatos Makro. AC-001.
 - BR-002 MUST: Si falta fecha o total, el parser devuelve el campo pendiente para revisión; no inventa el dato. Fuente: parsers existentes. AC-002.
-- BR-003 MUST: La normalización intenta coincidencia exacta, aproximada, propuesta IA y finalmente revisión. Fuente: servicio de ingesta. AC-003.
-- BR-004 MUST: El aprendizaje de alias aproximado requiere confianza mínima 0,80; las propuestas IA aceptadas requieren 0,85. Fuente: constantes del servicio existente. AC-003.
+- BR-003 MUST: La normalización intenta coincidencia exacta, aproximada y finalmente revisión. Guardar un ticket no usa IA. Fuente: servicio de ingesta. AC-003.
+- BR-004 MUST: El aprendizaje de alias aproximado requiere confianza mínima 0,80. Ninguna propuesta de IA se acepta sola, sea cual sea su confianza. Fuente: constantes del servicio existente y contrato 710. AC-003.
 - BR-005 MUST: Un ejemplo público sintético no acredita una compra guardada en una base de datos operativa ni existencias actualizadas. Las transacciones reales permanecen privadas; AC-005.
 - BR-006 SHOULD: Los tipos y bases fiscales se transcriben del ticket y se conserva el redondeo declarado por grupo. Fuente: contrato genérico de interpretación; AC-005.
 
@@ -32,3 +32,5 @@
 - BR-020 MUST: Solo el enlace de beta vigente permite crear casas, hasta 20 en total. Lo crea, cambia o apaga la sesión del operador, caduca a los 30 días y no abre ninguna casa existente. Cada casa es una familia nueva y vacía, administrada por quien la crea, que solo gestiona los accesos de esa casa. El operador ve el nombre de la casa, quién la lleva y su último acceso, nunca compras ni personas invitadas. Cerrar una casa conserva sus datos. AC-023 y AC-024.
 
 - BR-022 MUST: Un ticket no se guarda como confirmado si productos, descuentos y total no cuadran; quien revisa corrige los datos. Una tienda sin formato propio se lee de forma genérica y todas sus líneas quedan por revisar. Un ticket con la misma fecha y total que otro de la casa se avisa, sin impedirlo. Cualquier persona de la casa puede borrar un ticket: es definitivo y retira sus líneas, despensa, dudas, precios, evento y envíos; los nombres aprendidos se conservan. AC-026 y AC-027.
+
+- BR-021 MUST: La petición a la IA lleva solo textos aprobados, nombres de candidatos, códigos temporales e instrucciones fijas. Cada línea recibe uno de sus candidatos, un nombre nuevo que pasa el filtro o «no lo sabe»; una respuesta con códigos o nombres no válidos se rechaza entera. Una duda con resultado no se reenvía y cada duda admite 3 envíos sin resultado. AC-025.
