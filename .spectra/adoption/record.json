@@ -47,7 +47,7 @@
   "baseline": {
     "commit": "b0049d543f2306e14aed9c5f34aea344f10b8ca6",
     "snapshotRef": "docs/brownfield/beta-signup-baseline.json",
-    "snapshotSha256": "f05b99d903084794bed35f856a64cb99e5609811d3f326fbca358421b9258912",
+    "snapshotSha256": "99e65fdbd88087028a0e011b3869b6f94bbb1f0c04051cc71dfaeccb08e8a986",
     "workingTreeDeltaRef": "specs/710-beta-signup/spec.md",
     "limitations": [
       "Historical metadata/report text was privacy-redacted under owner instruction; not original byte-exact evidence.",

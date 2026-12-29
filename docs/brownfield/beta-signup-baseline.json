@@ -42,7 +42,7 @@
       "sha256": "4cb3f11e0c9c237c1938920592c821e0718232f6a19877eb43243fc9fb33f6b1"
     },
     ".spectra/03-business-rules.md": {
-      "sha256": "1e151ba4f2835746ce590a0f0a2eb975aa9c545febfcd560a8f7339e484e4f9d"
+      "sha256": "1119355abd7ed1de45917af11b937e927362bba24f4c120b7d6a6f88e21cdb18"
     },
     ".spectra/04-invariants.md": {
       "sha256": "89f2d32bb4bd69fae3337e5c4a64cefec7d296911b7cfc4c1a83a53ac097a2cd"
@@ -69,7 +69,7 @@
       "sha256": "9959119cc10b6b1ef26832082b93cef48d27160fa70daf7d61ac02ec6f392d21"
     },
     ".spectra/12-trace.md": {
-      "sha256": "5df3526551f0a5c7db48b62e2dde202baf7dafe868a9bc4cfdb12da4c6037e8e"
+      "sha256": "2514f71db7707709e027edec07daca3c765d37e202e24003aed1edb327f87375"
     },
     "AGENTS.md": {
       "sha256": "c7f9631b9277061331eb413c7410c18a124e0e2c31b1e2e7323cefe4a3b9822f"
