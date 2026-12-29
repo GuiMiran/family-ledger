@@ -19,6 +19,7 @@ from app.domain.ocr import (OCRImageTooLarge, OCRInvalidImage, OCRTimeout,
     OCRUnavailable, OCRUnreadable)
 from app.infrastructure.db.orm import Family
 from app.infrastructure.ocr import MAX_IMAGE_BYTES, MAX_OCR_BYTES, TesseractOCR, validate_image
+from app.infrastructure.parsers.generic import read_unknown_store, unread_lines
 from app.infrastructure.parsers.registry import registry
 
 WIRE_LIMIT = MAX_IMAGE_BYTES + 65536
@@ -89,9 +90,12 @@ def install_capture_routes(api, database, ocr_provider=None):
             if not isinstance(result.text, str) or len(result.text.encode("utf-8")) > MAX_OCR_BYTES:
                 raise OCRUnreadable()
             parsed = registry.parse(result.text)
-            if not parsed.lines:
+            if parsed.supermarket_key == "unknown":
+                parsed = read_unknown_store(result.text)
+            unread = unread_lines(result.text, parsed)
+            if not parsed.lines and not unread:
                 raise OCRUnreadable()
-            parsed = validated_receipt(parsed)
+            parsed = validated_receipt(parsed, draft=True)
         except OCRImageTooLarge:
             raise HTTPException(413, "La foto supera el límite de tamaño o resolución. Reduce su tamaño.") from None
         except OCRInvalidImage:
@@ -103,5 +107,6 @@ def install_capture_routes(api, database, ocr_provider=None):
         except (OCRUnreadable, ValueError, ArithmeticError):
             raise HTTPException(422, RETAKE) from None
         return {"parsed_receipt": parsed.model_dump(mode="json"),
+                "unread_lines": unread,
                 "ocr": {"provider": result.provider, "confidence": None},
-                "warnings": ["Revisa los campos pendientes antes de guardar."] if parsed.pending_fields else []}
+                "warnings": ["Revisa los campos pendientes antes de guardar."] if parsed.pending_fields or unread else []}

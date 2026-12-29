@@ -44,8 +44,9 @@ from app.infrastructure.normalization.matchers import (
 
 _LEARN_THRESHOLD = 0.80  # fuzzy/ai por encima → alias aprendido
 _AI_ACCEPT_THRESHOLD = 0.85
-# Chains with their own parser; any other key stays without a store.
-_KNOWN_CHAINS = {"makro": "Makro", "lidl": "Lidl", "mercadona": "Mercadona"}
+# Chains a person can choose; any other key stays without a store.
+_KNOWN_CHAINS = {"makro": "Makro", "lidl": "Lidl", "mercadona": "Mercadona",
+                 "dia": "DIA", "carrefour": "Carrefour", "condis": "Condis"}
 
 
 @dataclass

@@ -136,8 +136,8 @@ def test_provider_failures_are_sanitized(app_client, error, status):
     assert str(error) not in response.text
 
 
-@pytest.mark.parametrize("text", ["unrecognizable text", "LIDL\nTOTAL 8,00", "LIDL\nALFA 2,00 B\nTOTAL 9,00"])
-def test_no_usable_or_reconciled_lines_asks_for_recapture(app_client, text):
+@pytest.mark.parametrize("text", ["unrecognizable text", "LIDL\nTOTAL 8,00"])
+def test_no_usable_lines_asks_for_recapture(app_client, text):
     _, client, fake, headers = app_client
     fake.result = OCRResult(text)
     response = upload(client, headers)
