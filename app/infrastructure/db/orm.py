@@ -334,6 +334,14 @@ class AccessSession(TimestampMixin, Base):
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 
 
+# @spectra BR-020
+class FamilyHome(TimestampMixin, Base):
+    """A family created by the operator, and the person who administers it."""
+    __tablename__ = "family_homes"
+    family_id: Mapped[uuid.UUID] = mapped_column(GUID, ForeignKey("families.id"), primary_key=True)
+    owner_id: Mapped[uuid.UUID] = mapped_column(GUID, ForeignKey("family_members.id"), unique=True)
+
+
 # @spectra BR-017
 class AISettings(TimestampMixin, Base):
     """Family permission for AI. No row means off."""

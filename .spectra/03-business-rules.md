@@ -21,8 +21,10 @@
 
 - BR-015 MUST: La respuesta manual de una familia vale para ese texto y esa tienda, sustituye a cualquier suposición anterior y solo afecta a sus compras confirmadas. Un nombre aprendido sin tienda identificada no se aplica a tiendas identificadas. Makro, Lidl y Mercadona se registran al guardar su primer ticket. AC-018.
 
-- BR-016 MUST: Cada persona tiene un enlace propio, reutilizable y anulable de inmediato junto con sus sesiones. Sin abrir caduca a los 30 días. La sesión caduca tras 180 días sin uso. Solo se guardan resúmenes SHA-256. Solo la sesión de administración gestiona accesos, y solo los de su familia. AC-019.
+- BR-016 MUST: Cada persona tiene un enlace propio, reutilizable y anulable de inmediato junto con sus sesiones. Sin abrir caduca a los 30 días. La sesión caduca tras 180 días sin uso. Solo se guardan resúmenes SHA-256. Solo la sesión de quien administra esa casa gestiona accesos, y solo los de su familia. AC-019.
 
-- BR-017 MUST: La IA exige a la vez proveedor instalado, servicio encendido por el operador y permiso vigente de la familia; todo empieza apagado. Solo la sesión de administración activa, con la versión vigente del aviso. Cualquier persona de la familia puede apagarla, y al hacerlo se borran las propuestas sin confirmar. AC-020.
+- BR-017 MUST: La IA exige a la vez proveedor instalado, servicio encendido por el operador y permiso vigente de la familia; todo empieza apagado. Solo la sesión de quien administra esa casa activa, con la versión vigente del aviso. Cualquier persona de la familia puede apagarla, y al hacerlo se borran las propuestas sin confirmar. AC-020.
 
 - BR-018 MUST: Límites por mes natural UTC, por familia y para todo el servicio; iniciales de 1 $ y 5 $. Se reserva el coste máximo antes de cada consulta y solo baja al conocer el uso real. Un resultado desconocido cuenta entero. Un límite no válido apaga la IA. AC-021.
+
+- BR-020 MUST: Solo la sesión del operador crea, renueva o cierra casas, hasta 20. Cada casa es una familia nueva y vacía, administrada por una persona que solo gestiona los accesos de esa casa. El operador ve el nombre de la casa, quién la lleva y su último acceso, nunca compras ni personas invitadas. Cerrar una casa conserva sus datos. AC-023.

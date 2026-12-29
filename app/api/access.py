@@ -3,6 +3,7 @@
 # @spectra OP-008
 # @spectra OP-010
 # @spectra OP-011
+# @spectra OP-014
 """Private links exchanged for a revocable device session; no public enrollment."""
 import hmac
 import math
@@ -13,10 +14,11 @@ import time
 import uuid
 from collections import deque
 from datetime import timezone
+from typing import Annotated
 from fastapi import Depends, HTTPException, Request, Response
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field
 from app.application import family_access
-from app.core.auth import SESSION_COOKIE, cookie_member, current_family, is_admin_session, issue_family_token, require_app_request
+from app.core.auth import SESSION_COOKIE, cookie_member, current_family, is_admin_session, is_operator_session, issue_family_token, require_app_request
 from app.core.identity import ALIAS_QUARANTINE_FAMILY_ID
 
 REJECTED = "La invitación no es válida o ha caducado."
@@ -27,29 +29,41 @@ class InvitationRequest(BaseModel):
     invitation: str = Field(min_length=32, max_length=128)
 
 
+def clean_name(value):
+    value = re.sub(r" +", " ", value).strip()
+    if not 1 <= len(value) <= 60 or not value.isprintable():
+        raise ValueError("Escribe un nombre de hasta 60 caracteres")
+    return value
+
+
+ShortName = Annotated[str, Field(max_length=200), AfterValidator(clean_name)]
+
+
 class PersonRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    name: str = Field(max_length=200)
-
-    @field_validator("name")
-    @classmethod
-    def clean(cls, value):
-        value = re.sub(r" +", " ", value).strip()
-        if not 1 <= len(value) <= 60 or not value.isprintable():
-            raise ValueError("Escribe un nombre de hasta 60 caracteres")
-        return value
+    name: ShortName
 
 
-def person_view(member, devices):
-    seen = member.last_seen_at
+class HomeRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    name: ShortName
+    owner: ShortName
+
+
+def moment(seen):
     if seen is not None and seen.tzinfo is None:  # SQLite returns naive UTC values
         seen = seen.replace(tzinfo=timezone.utc)
-    return {"id": str(member.id), "name": member.name, "admin": member.role == "operator",
-            "devices": devices, "last_seen_at": seen.isoformat() if seen else None}
+    return seen.isoformat() if seen else None
 
 
-def who(member):
-    return {"name": member.name, "admin": member.role == "operator"}
+def person_view(member, devices, admin=False):
+    return {"id": str(member.id), "name": member.name, "admin": admin,
+            "devices": devices, "last_seen_at": moment(member.last_seen_at)}
+
+
+def who(session, member):
+    view = {"name": member.name, "admin": family_access.administers(session, member)}
+    return {**view, "operator": True} if member.role == "operator" else view
 
 
 def set_cookie(response, token):
@@ -97,7 +111,7 @@ def install_access_routes(api, database):
                     failures.append(now)
                 raise HTTPException(401, REJECTED)
             token = family_access.open_session(session, member, request.cookies.get(SESSION_COOKIE))
-            answer["member"] = who(member)
+            answer["member"] = who(session, member)
         set_cookie(response, token)
         return answer
 
@@ -113,7 +127,7 @@ def install_access_routes(api, database):
             if member is None or family_access.find_session(session, token, api.state.operator_link_sha256) is None:
                 raise HTTPException(401, "No hay una sesión abierta en este dispositivo.")
             family_access.open_session(session, member, token)
-            answer = {"member": who(member)}
+            answer = {"member": who(session, member)}
         set_cookie(response, token)
         return answer
 
@@ -135,17 +149,24 @@ def install_access_routes(api, database):
         member = family_access.own_member(session, family_id, member_id)
         if member is None:
             raise HTTPException(404, "Esa persona ya no está en la lista.")
-        if member.role == "operator":
+        if family_access.administers(session, member):
             raise HTTPException(409, "El acceso de administración no se cambia desde aquí.")
         return member
 
     @api.get("/api/v1/access/members")
     def members(family_id: uuid.UUID = Depends(admin_family), session=Depends(database)):
-        return {"members": [person_view(*row) for row in family_access.list_members(session, family_id)]}
+        people = [person_view(member, devices, family_access.administers(session, member))
+                  for member, devices in family_access.list_members(session, family_id)]
+        return {"members": sorted(people, key=lambda row: not row["admin"])}
 
     @api.post("/api/v1/access/members", status_code=201)
-    def invite(body: PersonRequest, family_id: uuid.UUID = Depends(admin_family), session=Depends(database)):
+    def invite(body: PersonRequest, request: Request, family_id: uuid.UUID = Depends(admin_family),
+               session=Depends(database)):
         with session.begin():
+            family_access.lock_family(session, family_id)
+            # The home may have been closed while waiting for the lock: leave no new link behind.
+            if family_access.find_session(session, request.cookies[SESSION_COOKIE], api.state.operator_link_sha256) is None:
+                raise HTTPException(401, "Tu acceso ya no está activo.")
             added = family_access.add_member(session, family_id, body.name)
             if added is None:
                 raise HTTPException(409, "Ya hay 20 personas. Quita una para invitar a otra.")
@@ -163,4 +184,48 @@ def install_access_routes(api, database):
     def remove(member_id: uuid.UUID, family_id: uuid.UUID = Depends(admin_family), session=Depends(database)):
         with session.begin():
             family_access.remove_member(session, person(session, family_id, member_id))
+        return Response(status_code=204)
+
+    def operator_family(request: Request, family_id: uuid.UUID = Depends(current_family)) -> uuid.UUID:
+        if not is_operator_session(request):
+            raise HTTPException(403, "Solo quien administra la app puede gestionar otras casas.")
+        return family_id
+
+    def home_view(session, home_id):
+        for family, name, owner, devices, usable in family_access.list_homes(session):
+            if family == home_id or home_id is None:
+                yield {"id": str(family), "name": name, "owner": owner.name, "devices": devices,
+                       "last_seen_at": moment(owner.last_seen_at), "has_access": bool(usable)}
+
+    def owner_of(session, home_id):
+        owner = family_access.home_owner(session, home_id)
+        if owner is None:
+            raise HTTPException(404, "Esa casa ya no está en la lista.")
+        return owner
+
+    @api.get("/api/v1/access/homes")
+    def homes(_: uuid.UUID = Depends(operator_family), session=Depends(database)):
+        return {"homes": list(home_view(session, None))}
+
+    @api.post("/api/v1/access/homes", status_code=201)
+    def create_home(body: HomeRequest, family_id: uuid.UUID = Depends(operator_family), session=Depends(database)):
+        with session.begin():
+            added = family_access.add_home(session, family_id, body.name, body.owner)
+            if added is None:
+                raise HTTPException(409, "Ya hay 20 casas.")
+            return {"home": next(home_view(session, added[0])), "invitation": added[1]}
+
+    @api.post("/api/v1/access/homes/{home_id}/link")
+    def new_home_link(home_id: uuid.UUID, _: uuid.UUID = Depends(operator_family), session=Depends(database)):
+        with session.begin():
+            owner = owner_of(session, home_id)
+            family_access.close_sessions(session, owner)
+            link = family_access.renew_link(owner)
+            session.flush()
+            return {"home": next(home_view(session, home_id)), "invitation": link}
+
+    @api.delete("/api/v1/access/homes/{home_id}", status_code=204)
+    def close_home(home_id: uuid.UUID, _: uuid.UUID = Depends(operator_family), session=Depends(database)):
+        with session.begin():
+            family_access.close_home(session, owner_of(session, home_id))
         return Response(status_code=204)

@@ -44,7 +44,15 @@ def cookie_member(request: Request):
 
 
 def is_admin_session(request: Request) -> bool:
-    """Only the operator's device session administers; a Bearer token never does."""
+    """The device of whoever administers this home; a Bearer token never does."""
+    found = None if request.headers.get("authorization") else cookie_member(request)
+    if found is None:
+        return False
+    with request.app.state.sessions() as session:
+        return family_access.administers(session, found[0])
+
+
+def is_operator_session(request: Request) -> bool:
     found = None if request.headers.get("authorization") else cookie_member(request)
     return found is not None and found[0].role == "operator"
 
