@@ -1,5 +1,5 @@
 openapi: 3.1.0
-info: {title: Family AI preview, version: 0.8.0}
+info: {title: Family AI preview, version: 0.10.0}
 paths:
   /api/v1/product-suggestions/preview:
     post:

@@ -61,4 +61,6 @@ Acceso de la familia 0.6.0: cada persona entra tocando su propio enlace, sin con
 
 Permiso y gasto de la IA 0.7.0: controles previos a conectar Claude. Todavía no hay ninguna IA conectada. Ver [operación y límites](docs/operations/ai-controls.md).
 
-Vista previa de la IA 0.8.0: filtro de datos personales y pantalla con los textos exactos que saldrían. Todavía no se envía nada. Ver [operación y límites](docs/operations/ai-controls.md).
+Una casa por familia 0.9.0: quien opera la app crea casas separadas para otros familiares, cada una con sus datos y su propia administración. Ver [operación y límites](docs/operations/family-access.md).
+
+Vista previa de la IA 0.10.0: filtro de datos personales y pantalla con los textos exactos que saldrían. Todavía no se envía nada. Ver [operación y límites](docs/operations/ai-controls.md).

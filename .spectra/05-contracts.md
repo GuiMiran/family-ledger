@@ -20,3 +20,5 @@
 - OP-012 MUST · Permiso de IA: PRE familia autenticada; POST consulta o cambio del permiso y uso del mes, sin contactar con ningún proveedor; ERROR 403 al activar sin sesión de administración y 409 si la IA no está disponible o el aviso no es el vigente. US-013; AC-020.
 
 - OP-013 MUST · Vista previa de la IA: PRE familia autenticada con permiso vigente; POST textos, nombres, exclusiones con motivo y huella, sin escribir, reservar, registrar ni enviar nada; ERROR 409 si la IA está apagada o no disponible. US-014; AC-022.
+
+- OP-014 MUST · Gestionar casas: PRE sesión del operador; POST crear casa, persona y enlace en una transacción, listar, renovar el enlace de quien la lleva o cerrar todos sus accesos a la vez; ERROR 403 sin sesión del operador, 404 si no es una casa creada así y 409 al superar 20. US-015; AC-023.

@@ -3,7 +3,7 @@
 **Creada**: 2026-12-29 · **Estado**: candidata, pendiente de revisión del responsable
 **Origen**: fase 2 de [704-ai-proposal-privacy-budget](../704-ai-proposal-privacy-budget/spec.md), fusionada por el responsable en el PR 11.
 **Autorización**: el coordinador del proyecto pidió programarla sin conectar Claude, sin gastar y sin publicar en producción. No es una aprobación del responsable, que puede cambiarla o descartarla.
-**Base**: family-ledger `7507f837964bf3a6bdf3a637795dca72a68fa136` (0.7.0)
+**Base**: family-ledger `7507f837964bf3a6bdf3a637795dca72a68fa136` (0.7.0); después se unió `a36b390825d76b155c72b61051af9b89bfbd2023` (0.9.0, casas por familia), por lo que esta versión pasó de 0.8.0 a 0.10.0
 
 ## Alcance
 

@@ -290,6 +290,43 @@ def test_postgres_reserving_and_settling_together_keeps_the_total(pg_app):
     assert totals == {"service": 600_000, **{str(family): 100_000 for family in families}}
 
 
+def test_postgres_closing_a_home_beats_simultaneous_entries_and_invites(pg_app, monkeypatch):
+    import hashlib
+    import time
+    from app.infrastructure.db.orm import AccessSession, FamilyMember
+    _, family_id = pg_app
+    code = "synthetic-postgres-operator-link-1234567890"
+    monkeypatch.setenv("FAMILY_INVITE_SHA256", hashlib.sha256(code.encode()).hexdigest())
+    monkeypatch.setenv("FAMILY_INVITE_EXPIRES_AT", str(time.time() + 600))
+    monkeypatch.setenv("FAMILY_BOOTSTRAP_ID", str(family_id))
+    api = create_app(URL, SECRET)
+
+    def enter(value):
+        client = TestClient(api, base_url="https://testserver", headers={"X-Family-Ledger": "app"})
+        return client, client.post("/api/v1/access/exchange", json={"invitation": value}).status_code
+
+    admin = enter(code)[0]
+    for number in range(5):
+        made = admin.post("/api/v1/access/homes", json={"name": f"Home {number}", "owner": "Owner"}).json()
+        owner = enter(made["invitation"])[0]
+        person = owner.post("/api/v1/access/members", json={"name": "Person"}).json()["invitation"]
+        with ThreadPoolExecutor(max_workers=6) as workers:
+            entries = [workers.submit(enter, value) for value in (person, made["invitation"], person)]
+            invites = [workers.submit(owner.post, "/api/v1/access/members", json={"name": "Late"}) for _ in range(2)]
+            assert workers.submit(admin.delete, f"/api/v1/access/homes/{made['home']['id']}").result().status_code == 204
+        for client, status in (entry.result() for entry in entries):
+            assert status in (200, 401)
+            assert client.get("/api/v1/receipts").status_code == 401
+        for answer in (item.result() for item in invites):
+            assert answer.status_code in (201, 401, 403)
+            if answer.status_code == 201:
+                assert enter(answer.json()["invitation"])[1] == 401
+    with api.state.sessions() as session:
+        assert session.scalar(select(func.count()).select_from(AccessSession)) == 1
+        assert session.scalar(select(func.count()).select_from(FamilyMember)) == 6
+    api.state.engine.dispose()
+
+
 def test_postgres_preview_offers_real_doubts_and_approves_them(pg_app, monkeypatch):
     # The receipt service stores an empty proposal as JSON null here, unlike in SQLite.
     from app.application import ai_preview, ai_settings

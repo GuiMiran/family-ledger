@@ -19,8 +19,8 @@
 
 ## Archivos
 
-Nuevos: los tres módulos (`ai_privacy.py`, `ai_preview.py`, `app/api/ai_preview.py`), `tests/test_ai_preview.py`, `tests/fixtures/ai_privacy_samples.json` y el contrato. Modificados: `app/main.py`, `web/src/ai.tsx`, `web/src/review.tsx`, `web/src/main.tsx`, `web/src/style.css`, `web/public/sw.js`, `tests/test_postgres.py`, `scripts/verify_access_ui.py`, capas Spectra, `docs/operations/ai-controls.md`, versión 0.8.0 y baseline.
+Nuevos: los tres módulos (`ai_privacy.py`, `ai_preview.py`, `app/api/ai_preview.py`), `tests/test_ai_preview.py`, `tests/fixtures/ai_privacy_samples.json` y el contrato. Modificados: `app/main.py`, `web/src/ai.tsx`, `web/src/review.tsx`, `web/src/main.tsx`, `web/src/style.css`, `web/public/sw.js`, `tests/test_postgres.py`, `scripts/verify_access_ui.py`, capas Spectra, `docs/operations/ai-controls.md`, versión 0.10.0 y baseline.
 
 ## Vuelta atrás
 
-Volver a 0.7.0. No hay datos que deshacer.
+Volver a 0.9.0. No hay datos que deshacer.

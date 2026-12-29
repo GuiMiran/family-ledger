@@ -4,6 +4,7 @@ import './style.css';
 import {Icon,BottomNav,Home,Pantry,Capture,Menus,Savings,type View,type Receipt,type Purchase,type Analytics,type Api} from './mobile';
 import {Review,type Doubt} from './review';
 import {Access,Welcome,type Member} from './access';
+import { Homes } from './homes';
 import {AiPermission} from './ai';
 
 // Consume the link before rendering or making requests. The session lives in an HttpOnly cookie
@@ -19,6 +20,7 @@ const request:Api=async(path,method='GET',body,extraHeaders={})=>{
  const response=await fetch('/api/v1/'+path,{method,headers:{...(invitation?{Authorization:`Bearer ${invitation}`}:{'X-Family-Ledger':'app'}),...(body&&!form?{'Content-Type':'application/json'}:{}),...extraHeaders},body:body?(form?body:JSON.stringify(body)):undefined,cache:'no-store',credentials:invitation?'omit':'same-origin'});
  if(!response.ok){
   if(response.status===401||response.status===403){window.dispatchEvent(new Event('family-session-expired'));throw new Error('Tu acceso ya no está activo.');}
+  if(path.startsWith('access/homes'))throw new Error(response.status===404?'Esa casa ya no está en la lista.':response.status===409?'Ya hay 20 casas.':'No se ha podido completar. Puedes reintentar.');
   if(path.startsWith('access/'))throw new Error(response.status===404?'Esa persona ya no está en la lista.':response.status===409?'Ya hay 20 personas. Quita una para invitar a otra.':'No se ha podido completar. Puedes reintentar.');
   if(path==='ai/settings')throw new Error(response.status===409?'El aviso ha cambiado o la IA no está disponible. Actualiza la app.':'No se ha podido guardar. Puedes reintentar.');
   if(path==='product-suggestions/preview')throw new Error(response.status===409?'La IA está apagada. Se activa desde el perfil.':'No se ha podido preparar. Puedes reintentar.');
@@ -181,7 +183,7 @@ function App(){
  if(expired)return <Welcome title={left?'Hasta pronto':undefined} message={left?'Has salido de este dispositivo. Para volver, toca tu enlace.':'Tu acceso ya no está activo. Pide un enlace nuevo a quien te invitó.'}/>;
  return <div className="family-app"><header className="family-header"><button className="logo" onClick={()=>navigate('home')} aria-label="Family Ledger, inicio"><span className="brand-mark small">f<span>·</span></span><span>Family Ledger<small>UN POCO MÁS DE CALMA</small></span></button><button className={'profile-button '+(view==='profile'?'active':'')} onClick={()=>navigate('profile')} aria-label="Perfil de mi familia"><Icon name="user" size={20}/><span>{profile?.family_name||'Mi familia'}</span></button></header><main className="mobile-main">
  {error&&<div className="alert" role="alert">{error}<button className="text-action" disabled={loading} onClick={()=>void reload()}>Actualizar datos</button></div>}
- {greeting&&member&&!member.admin&&view==='home'&&<div className="notice greeting" role="status"><strong>Hola, {member.name}. Ya estás dentro.</strong> La próxima vez toca el mismo enlace.<button className="text-action" onClick={()=>setGreeting(false)}>Entendido</button></div>}
+ {greeting&&member&&!member.operator&&view==='home'&&<div className="notice greeting" role="status"><strong>Hola, {member.name}. Ya estás dentro.</strong> La próxima vez toca el mismo enlace.<button className="text-action" onClick={()=>setGreeting(false)}>Entendido</button></div>}
  {view==='home'&&<Home doubts={doubts?.total||0} analytics={analytics} receipts={receipts} onNavigate={navigate} loading={loading}/>}
  {view==='review'&&<Review doubts={doubts?.items??null} total={doubts?.total||0} api={request} onResolved={reload}/>}
  {view==='pantry'&&<Pantry items={inventory} loading={loading}/>}
@@ -189,6 +191,7 @@ function App(){
  {view==='menus'&&<Menus/>}
  {view==='savings'&&<><Savings analytics={dashboard||analytics}/>{dashboard&&dashboard.monthly.some(m=>m.count>0)&&<section className="real-history"><div className="section-heading"><h2>Tus registros por mes</h2><span className="subtle">Solo tickets confirmados</span></div><p>No representa todos tus gastos. Los meses sin tickets guardados no prueban gasto cero.</p><div className="monthly-chart">{dashboard.monthly.map(month=><div key={month.period}><strong>{month.count>0?euro(month.total):'Sin tickets'}</strong><span className={'month-bar '+(month.count?'':'no-records')} style={{height:month.count?Math.max(8,Number(month.total)/Math.max(1,...dashboard.monthly.map(m=>Number(m.total)))*130)+'px':'3px'}}/><small>{new Intl.DateTimeFormat('es-ES',{month:'short',timeZone:'UTC'}).format(new Date(month.period+'-15T12:00:00Z'))}</small></div>)}</div></section>}</>}
  {view==='profile'&&member&&<Access member={member} api={request} onLeave={()=>{member=null;setLeft(true);setExpired(true);}}/>}
+ {view==='profile'&&member?.operator&&<Homes api={request}/>}
  {view==='profile'&&member&&<AiPermission api={request}/>}
  </main><div hidden={view!=='compare'&&view!=='profile'}><ShoppingView mode={view==='profile'?'profile':'compare'} onProfile={setProfile} onNavigate={navigate}/></div><BottomNav view={view} onChange={navigate}/></div>;
 }

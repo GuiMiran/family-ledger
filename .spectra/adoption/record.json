@@ -6,7 +6,7 @@
   "project": {
     "name": "Family Ledger",
     "repository": "https://github.com/GuiMiran/family-ledger",
-    "version": "0.8.0"
+    "version": "0.10.0"
   },
   "scope": {
     "objective": "Show each family exactly what would leave for AI and keep personal data at home before any provider is connected.",
@@ -21,6 +21,7 @@
       "List unrecognized lines of confirmed receipts and resolve them once per family, store and printed text.",
       "Invite, renew and remove personal links from the administrator session; keep device sessions in an HttpOnly cookie.",
       "Keep AI off without a provider, operator switch and family permission; reserve the maximum cost before any call.",
+      "Create, list, renew and close separate homes from the operator session without showing their purchases or people.",
       "Filter doubtful texts whole, preview the exact remaining content and reject an approval if anything changed; send nothing."
     ],
     "exclusions": [
@@ -43,9 +44,9 @@
     "executionPolicy": "Reviewable pull request only; merge and deployment belong to the owner. No schema change; no provider, external calls or private data."
   },
   "baseline": {
-    "commit": "7507f837964bf3a6bdf3a637795dca72a68fa136",
+    "commit": "a36b390825d76b155c72b61051af9b89bfbd2023",
     "snapshotRef": "docs/brownfield/ai-preview-baseline.json",
-    "snapshotSha256": "75c127a9ac1913b29ccf91c3ffa7f2de3f73a2be68fe4e9350e40f3bbee752a1",
+    "snapshotSha256": "7a751195a89910ceab0181b37af02d713ec3d052f9bda924149411ccc0a3ad3b",
     "workingTreeDeltaRef": "specs/707-ai-preview-filter/spec.md",
     "limitations": [
       "Historical metadata/report text was privacy-redacted under owner instruction; not original byte-exact evidence.",
@@ -236,7 +237,7 @@
   "review": {
     "reviewer": null,
     "reviewedRevision": null,
-    "scope": "AI filter and preview 0.8.0; pending owner and independent review.",
+    "scope": "AI filter and preview 0.10.0; pending owner and independent review.",
     "decision": "pending_owner_review",
     "recordRef": null
   }

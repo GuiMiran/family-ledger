@@ -1,11 +1,11 @@
 # Evidencia
 
-**Estado: candidata, pendiente de revisión del responsable e independiente.** Base `7507f837964bf3a6bdf3a637795dca72a68fa136`. Comprobaciones locales del 2026-12-29 con Python 3.12, PostgreSQL desechable y datos sintéticos.
+**Estado: candidata, pendiente de revisión del responsable e independiente.** Base `7507f837964bf3a6bdf3a637795dca72a68fa136`, con `a36b390825d76b155c72b61051af9b89bfbd2023` unida después. Las comprobaciones se repitieron tras la unión. Comprobaciones locales del 2026-12-29 con Python 3.12, PostgreSQL desechable y datos sintéticos.
 
 | Comprobación | Resultado |
 |---|---|
 | Rojo inicial | `pytest tests/test_ai_preview.py`: no se podía importar, porque los módulos no existían. No hubo rojo prueba a prueba |
-| Suite completa con PostgreSQL | `TEST_DATABASE_URL=… pytest -q`: 487 superadas, 1 omitida (OCR real, sin Tesseract local) |
+| Suite completa con PostgreSQL | `TEST_DATABASE_URL=… pytest -q`: 502 superadas, 1 omitida (OCR real, sin Tesseract local) |
 | Navegador contra servidor real | `scripts/verify_access_ui.py`: ver, quitar textos y nombres, y caducar la vista al responder a mano. Usa un proveedor vacío que no se puede llamar |
 | Navegador con API simulada | `scripts/verify_mobile_ui.py`, con y sin `UI_TEST_PRIVATE_INVITE=1`: correcto; la vista no aparece sin proveedor |
 | Spectra y baseline | `spectra validate` y `scripts/verify_adoption.py`: correctos; se mantienen los 2 huecos críticos y 2 mayores históricos |

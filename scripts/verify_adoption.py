@@ -16,6 +16,8 @@ def require(condition, message):
 
 baseline_path = ROOT / 'docs/brownfield/ai-preview-baseline.json'
 if not baseline_path.is_file():
+    baseline_path = ROOT / 'docs/brownfield/family-homes-baseline.json'
+if not baseline_path.is_file():
     baseline_path = ROOT / 'docs/brownfield/ai-controls-baseline.json'
 if not baseline_path.is_file():
     baseline_path = ROOT / 'docs/brownfield/family-access-baseline.json'
