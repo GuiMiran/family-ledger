@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import {Icon,type Api} from './mobile';
-export type Member = {name:string;admin:boolean;operator?:boolean};
+export type Member = {name:string;admin:boolean;operator?:boolean;setup?:boolean};
 type Person = {id:string;name:string;admin:boolean;devices:number;last_seen_at:string|null};
 export type Ready = {id:string;name:string;text:string;link:string};
 export const seen=(value:string)=>new Intl.DateTimeFormat('es-ES',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'}).format(new Date(value));
@@ -52,7 +52,7 @@ export function Access({member,api,onLeave}:{member:Member;api:Api;onLeave:()=>v
  return <section className="panel access-panel">
   {member.admin?<>
    <h2>Quién puede entrar en tu casa</h2>
-   <p>Invita aquí solo a quien comparte tu casa: verá todos vuestros tickets y gastos.{member.operator?' Para otra familia, crea su casa más abajo.':''}</p>
+   <p>Invita aquí solo a quien comparte tu casa: verá todos vuestros tickets y gastos.{member.operator?' Para otra familia, usa «Otras casas», más abajo.':''}</p>
    <form className="access-invite" onSubmit={e=>{e.preventDefault();if(name.trim())void invite();}}>
     <label className="field">Nombre de la persona<input maxLength={60} value={name} disabled={busy} placeholder="Ej.: Mamá" autoComplete="off" onChange={e=>setName(e.target.value)}/></label>
     <button className="primary" disabled={busy||!name.trim()}>Crear su enlace</button>
@@ -69,6 +69,25 @@ export function Access({member,api,onLeave}:{member:Member;api:Api;onLeave:()=>v
   {asking==='leave'?<div className="access-confirm"><p>Para volver tendrás que tocar tu enlace.</p><button type="button" className="danger" disabled={busy} onClick={()=>void leave()}>Sí, salir</button><button type="button" className="secondary" onClick={()=>setAsking('')}>Cancelar</button></div>
   :<button type="button" className="text-action access-leave" onClick={()=>setAsking('leave')}>Salir en este dispositivo</button>}
  </section>;
+}
+
+// First visit of whoever runs a new home: one question and they are in.
+export function RegisterHome({member,api,onDone}:{member:Member;api:Api;onDone:(member:Member)=>void}){
+ const [name,setName]=useState('');
+ const [busy,setBusy]=useState(false);
+ const [error,setError]=useState('');
+ async function save(){
+  setBusy(true);setError('');
+  try{onDone((await api('access/home','PUT',{name:name.trim()})).member);}
+  catch(e){setError(e instanceof Error?e.message:'No se ha podido guardar. Puedes reintentar.');setBusy(false);}
+ }
+ return <main className="welcome"><div className="brand-mark">f<span>·</span></div><span className="eyebrow">FAMILY LEDGER</span><h1>Hola, {member.name}. Crea tu casa</h1>
+  <form className="welcome-form" onSubmit={e=>{e.preventDefault();if(name.trim())void save();}}>
+   <label className="field">¿Cómo se llama tu casa?<input maxLength={60} value={name} disabled={busy} placeholder="Ej.: Nuestra casa" autoComplete="off" onChange={e=>setName(e.target.value)}/></label>
+   <p>Empieza vacía. Solo verán tus compras las personas que tú invites.</p>
+   {error&&<div className="alert" role="alert">{error}</div>}
+   <button className="primary" disabled={busy||!name.trim()}>Crear mi casa</button>
+  </form></main>;
 }
 
 export function Welcome({title,message,onRetry}:{title?:string;message:string;onRetry?:()=>void}){
