@@ -23,5 +23,7 @@ El plan preveía la 0.10.0; esa versión la ocupó el PR 15 y el plan se corrigi
 
 El check `adoption` falló en main `4a4242c`: `verify_access_ui.py` miraba la dirección justo cuando la página se estaba recargando al tocar un enlace con la app ya abierta. Ahora espera a que el enlace desaparezca de la dirección; la comprobación es la misma.
 
+`INV-SDD-001` falló en `c38cbb0` y `4bf7703`: GitHub seguía comparando el PR con la base anterior, `a36b390`, y tomó la fusión del PR 15 como primer commit. En local, contra `4a4242c`, pasa. La base del PR ya está actualizada. El commit de planificación se repitió sobre `4a4242c` y la rama original, con las pruebas en rojo antes del código, está unida encima.
+
 **Límites**: Spec Kit no se ejecutó. Un agente escribió especificación, pruebas y código. No se ha probado en un iPhone ni con WhatsApp reales.
 **Revisión independiente**: pendiente.
