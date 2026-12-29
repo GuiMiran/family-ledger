@@ -1,6 +1,6 @@
-# Acceso de la familia (0.6.0 y 0.9.0)
+# Acceso de la familia (0.6.0 a 0.10.0)
 
-Contratos: [specs/705-family-access](../../specs/705-family-access/spec.md) y [specs/708-family-homes](../../specs/708-family-homes/spec.md).
+Contratos: [specs/705-family-access](../../specs/705-family-access/spec.md), [specs/708-family-homes](../../specs/708-family-homes/spec.md) y [specs/709-self-registered-homes](../../specs/709-self-registered-homes/spec.md).
 
 ## Uso
 1. Quien administra abre el enlace del operador y entra en su perfil, arriba a la derecha.
@@ -10,10 +10,10 @@ Contratos: [specs/705-family-access](../../specs/705-family-access/spec.md) y [s
 
 Un enlace sin abrir caduca a los 30 días. Una sesión se cierra tras 180 días sin uso.
 
-## Otra casa para otra familia (0.9.0)
+## Otra casa para otra familia
 1. Con el enlace del operador, en el perfil, baja a «Otras casas».
-2. Escribe el nombre de la casa y quién la lleva, pulsa «Crear casa» y envía el enlace.
-3. Esa persona entra en su casa, vacía, e invita a los suyos desde su perfil.
+2. Escribe para quién es, pulsa «Crear enlace para otra casa» y envíalo. Usa un enlace por familia.
+3. Esa persona lo abre, pone nombre a su casa y entra. Está vacía. Después invita a los suyos desde su perfil. El nombre no se puede cambiar desde la app.
 4. «Quitar» deja sin acceso a toda la casa y borra a las personas invitadas; las compras se conservan. «Nuevo enlace» se lo devuelve solo a quien la lleva, que tendrá que invitar de nuevo.
 
 En la app, el operador no ve las compras ni las personas de otras casas. Quien tenga acceso al servidor o a la base de datos sí puede leerlas.

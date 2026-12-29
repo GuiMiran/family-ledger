@@ -61,4 +61,4 @@ Acceso de la familia 0.6.0: cada persona entra tocando su propio enlace, sin con
 
 Permiso y gasto de la IA 0.7.0: controles previos a conectar Claude. Todavía no hay ninguna IA conectada. Ver [operación y límites](docs/operations/ai-controls.md).
 
-Una casa por familia 0.9.0: quien opera la app crea casas separadas para otros familiares, cada una con sus datos y su propia administración. Ver [operación y límites](docs/operations/family-access.md).
+Una casa por familia 0.9.0: quien opera la app envía un enlace a cada familiar y este da de alta su casa, con sus datos y su propia administración (0.10.0). Ver [operación y límites](docs/operations/family-access.md).

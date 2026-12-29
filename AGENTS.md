@@ -49,3 +49,6 @@ Contrato specs/706-ai-permission-budget/spec.md. app/application/ai_settings.py,
 
 ## Una casa por familia 0.9.0
 Contrato specs/708-family-homes/spec.md. Tabla family_homes, app/application/family_access.py, app/api/access.py y web/src/homes.tsx; pruebas en tests/test_family_homes.py, tests/test_postgres.py y scripts/verify_access_ui.py. El operador crea casas; quien lleva una administra solo la suya. No mostrar al operador compras ni personas de otras casas. Leer docs/operations/family-access.md.
+
+## Alta de la propia casa 0.10.0
+Contrato specs/709-self-registered-homes/spec.md. El operador solo indica la persona; quien abre el enlace pone nombre a su casa (`PUT /api/v1/access/home`, `RegisterHome` en web/src/access.tsx). Una familia con nombre vacío está pendiente de alta. No añadir registro público ni un enlace común a varias familias.

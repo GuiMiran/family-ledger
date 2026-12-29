@@ -27,4 +27,4 @@
 
 - BR-018 MUST: Límites por mes natural UTC, por familia y para todo el servicio; iniciales de 1 $ y 5 $. Se reserva el coste máximo antes de cada consulta y solo baja al conocer el uso real. Un resultado desconocido cuenta entero. Un límite no válido apaga la IA. AC-021.
 
-- BR-020 MUST: Solo la sesión del operador crea, renueva o cierra casas, hasta 20. Cada casa es una familia nueva y vacía, administrada por una persona que solo gestiona los accesos de esa casa. El operador ve el nombre de la casa, quién la lleva y su último acceso, nunca compras ni personas invitadas. Cerrar una casa conserva sus datos. AC-023.
+- BR-020 MUST: Solo la sesión del operador crea, renueva o cierra casas, hasta 20. Cada casa es una familia nueva y vacía, a la que da nombre una sola vez, al entrar, la persona que la lleva; está administrada por una persona que solo gestiona los accesos de esa casa. El operador ve el nombre de la casa, quién la lleva y su último acceso, nunca compras ni personas invitadas. Cerrar una casa conserva sus datos. AC-023 y AC-024.
