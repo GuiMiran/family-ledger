@@ -10,6 +10,9 @@
 
 - OP-007 MUST · Extraer foto: PRE familia autenticada/provisionada e imagen JPEG/PNG/WebP válida; POST borrador o error sanitizado con petición de nueva captura; sin escritura en BD. AC-016.
 
-- OP-008 MUST · Abrir invitación: PRE secreto válido vigente y familia provisionada; POST JWT de ocho horas, sin escrituras ni conservación en navegador; ERROR rechazo uniforme, límite local de intentos y fallo cerrado sin configuración. AC-017.
+- OP-008 MUST · Abrir invitación: PRE secreto válido vigente y familia provisionada; POST JWT de ocho horas y sesión de administración en cookie HttpOnly, sin escribir compras ni guardar secretos legibles por la página; ERROR rechazo uniforme, límite local de intentos y fallo cerrado sin configuración. AC-017.
 
 - OP-009 MUST · Resolver producto: PRE familia autenticada, duda propia pendiente de un ticket confirmado y producto visible o nombre nuevo; POST línea, nombre aprendido, despensa, historial y dudas repetidas cambian en una transacción; repetir la misma respuesta no duplica; ERROR 404 si es ajena o inexistente y 409 si ya se respondió otra cosa. US-011; AC-018.
+
+- OP-010 MUST · Mantener sesión: PRE cookie válida de una persona no anulada; POST identidad y cookie renovada; salir cierra solo ese dispositivo; ERROR 401. Con cookie, los cambios exigen la cabecera de la app o reciben 403. AC-019.
+- OP-011 MUST · Gestionar accesos: PRE sesión de administración; POST listar, invitar, renovar enlace o quitar, con efecto inmediato en enlaces y sesiones; ERROR 403 sin administración, 404 si la persona es de otra familia y 409 al superar 20 personas o cambiar el acceso de administración. AC-019.
