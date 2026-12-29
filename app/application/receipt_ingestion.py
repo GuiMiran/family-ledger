@@ -10,8 +10,8 @@
 
 ParsedReceipt (dominio parsing) →
   1. Persistir Receipt + ReceiptLines
-  2. Normalizar cada línea (exact → fuzzy → ai → cola de revisión)
-  3. Aprender aliases nuevos de los matches fuzzy/ai confiables
+  2. Normalizar cada línea (exact → fuzzy → cola de revisión); la IA no interviene al guardar
+  3. Aprender aliases nuevos de los matches fuzzy confiables
   4. Insertar ProductPriceHistory por línea normalizada
      (base de la comparativa €/kg entre supermercados)
 """
@@ -25,7 +25,6 @@ from sqlalchemy import delete, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.domain.normalization.pipeline import AIProductProposer
 from app.domain.receipts.models import ParsedReceipt
 from app.infrastructure.db.orm import (
     NormalizationReview,
@@ -39,11 +38,9 @@ from app.infrastructure.db.orm import (
 from app.infrastructure.normalization.matchers import (
     ExactMatcher,
     FuzzyMatcher,
-    NullAIProposer,
 )
 
-_LEARN_THRESHOLD = 0.80  # fuzzy/ai por encima → alias aprendido
-_AI_ACCEPT_THRESHOLD = 0.85
+_LEARN_THRESHOLD = 0.80  # fuzzy por encima → alias aprendido
 # Chains with their own parser; any other key stays without a store.
 _KNOWN_CHAINS = {"makro": "Makro", "lidl": "Lidl", "mercadona": "Mercadona"}
 
@@ -54,7 +51,6 @@ class IngestionResult:
     lines_total: int = 0
     matched_exact: int = 0
     matched_fuzzy: int = 0
-    matched_ai: int = 0
     sent_to_review: int = 0
     aliases_learned: int = 0
     price_points_created: int = 0
@@ -62,15 +58,10 @@ class IngestionResult:
 
 
 class ReceiptIngestionService:
-    def __init__(
-        self,
-        session: Session,
-        ai_proposer: AIProductProposer | None = None,
-    ):
+    def __init__(self, session: Session):
         self.session = session
         self.exact = ExactMatcher(session)
         self.fuzzy = FuzzyMatcher(session)
-        self.ai = ai_proposer or NullAIProposer()
 
     # ──────────────────────────────────────────────
     def ingest(self, parsed: ParsedReceipt, family_id: uuid.UUID) -> IngestionResult:
@@ -179,38 +170,12 @@ class ReceiptIngestionService:
             )
             return
 
-        # 3. IA
-        proposal = self.ai.propose(
-            line.description,
-            {"supermarket_id": str(supermarket_id) if supermarket_id else None,
-             "family_id": str(family_id)},
-        )
-        if proposal and proposal.get("confidence", 0) >= _AI_ACCEPT_THRESHOLD:
-            product_id = self._resolve_ai_proposal(proposal, family_id)
-            if product_id:
-                from app.domain.normalization.pipeline import MatchResult
-
-                m = MatchResult(
-                    product_id=product_id,
-                    match_type="ai",
-                    confidence=proposal["confidence"],
-                )
-                result.matched_ai += 1
-                self._apply_match(
-                    line, m, supermarket_id, family_id, result, learn=True
-                )
-                return
-
-        # 4. cola de revisión (raw_text nunca se pierde: reprocesable)
+        # 3. cola de revisión (raw_text nunca se pierde: reprocesable)
         self.session.add(
             NormalizationReview(
                 receipt_line_id=line.id,
                 alias_text=line.description,
                 supermarket_id=supermarket_id,
-                # An unaccepted provider response may contain an unauthorized
-                # product identifier or arbitrary text. Do not expose it in a
-                # family's review queue; the original receipt line is retained.
-                ai_proposal=None,
             )
         )
         result.sent_to_review += 1
@@ -285,29 +250,6 @@ class ReceiptIngestionService:
             return created
         except IntegrityError:  # another receipt created it first
             return self.session.execute(query).scalar_one_or_none()
-
-    def _resolve_ai_proposal(
-        self, proposal: dict, family_id: uuid.UUID
-    ) -> uuid.UUID | None:
-        if pid := proposal.get("existing_product_id"):
-            try:
-                product_id = uuid.UUID(str(pid))
-            except (TypeError, ValueError, AttributeError):
-                return None
-            product = self.session.get(Product, product_id)
-            if product is not None and product.family_id in (None, family_id):
-                return product.id
-            return None
-        if new := proposal.get("new_product"):
-            product = Product(
-                family_id=family_id,
-                canonical_name=new["canonical_name"],
-                default_unit=new.get("default_unit", "unit"),
-            )
-            self.session.add(product)
-            self.session.flush()
-            return product.id
-        return None
 
 
 # ────────────────────── Consulta: comparativa €/kg ──────────────────────

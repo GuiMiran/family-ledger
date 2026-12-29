@@ -13,6 +13,10 @@ El repositorio público contiene código reutilizable, contratos y pruebas o dem
 
 GET del perfil usa exclusivamente la familia autenticada del JWT: devuelve su registro persistido o un estado de alta vacío. No toma una identidad familiar del cuerpo de la petición. Una familia nueva recibe un perfil vacío. Debe configurar su nombre, zona, tiendas y cesta; el sistema no toma valores de otra familia ni del prototipo. La recogida de fuentes y el asesor requieren configuración completa. La demostración antigua se ha sustituido por `prototype/demo-data.json`, con artículos y valores ficticios creados de nuevo, sin copiar ni escalar una compra particular. El ejemplo `data/demo/shopping-profile.json` se carga solo por elección explícita y declara `auto_load=false`; nunca se aplica al GET de una familia nueva. El prototipo está rotulado **NON-PRODUCTION SYNTHETIC DEMO** y no conecta servicios.
 
+## Textos que pueden salir hacia Claude
+
+La conexión está apagada y sin clave. Si el responsable la enciende y una familia la activa, a Anthropic solo llegan los textos de productos que esa familia deja marcados en cada envío y nombres de productos parecidos. No salen fotos, importes, fechas, tiendas, nombre de la casa ni identificadores. El filtro no detecta todos los datos personales, por eso la familia ve los textos antes. Ver [controles de la IA](operations/ai-controls.md).
+
 ## Evidencia histórica redactada
 
 La corrección de privacidad elimina el registro público de una compra particular y retira las observaciones de fuentes vinculadas a un caso privado. Los informes históricos conservan el método, obligaciones y hallazgos, pero sus copias públicas han sido redactadas. Los registros sensibles se sustituyen por avisos de retirada; no se fabrica una salida PASS en su lugar. Las huellas previas de archivos modificados o retirados dejan de acreditar la copia actual. Los resultados que se conservan describen ejecuciones históricas, no una nueva evaluación del cambio de privacidad.

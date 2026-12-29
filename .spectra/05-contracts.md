@@ -24,3 +24,5 @@
 - OP-014 MUST · Gestionar beta y casas: PRE sesión del operador; POST crear, cambiar o apagar el enlace de beta, listar casas, renovar el enlace de quien la lleva o cerrar todos sus accesos a la vez; ERROR 403 sin sesión del operador y 404 si no es una casa creada así. US-015; AC-023.
 
 - OP-015 MUST · Crear mi casa: PRE enlace de beta vigente y dispositivo sin sesión; POST casa, persona, sesión y enlace personal en una transacción; quien la lleva puede pedir después otro enlace personal sin cerrar sus dispositivos; ERROR 401 con enlace no vigente, 409 si ya hay sesión o 20 casas, 422 si faltan nombres y 429 por exceso de intentos. US-015; AC-024.
+
+- OP-016 MUST · Enviar a la IA: PRE familia autenticada, clave propia instalada, servicio encendido, permiso vigente, contenido idéntico al mostrado y coste máximo reservado; POST una sola llamada sin reintentos, gasto liquidado y propuestas guardadas sin confirmar nada; ERROR 409 si está apagada, vacía o ha cambiado, 422 si no es válida o es demasiado grande, 423 si hay otra en curso, 429 si no cabe en el límite, 502 sin respuesta útil y 503 en pausa. US-016; AC-025.

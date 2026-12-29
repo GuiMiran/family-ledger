@@ -6,10 +6,10 @@
   "project": {
     "name": "Family Ledger",
     "repository": "https://github.com/GuiMiran/family-ledger",
-    "version": "0.12.0"
+    "version": "0.13.0"
   },
   "scope": {
-    "objective": "Let each person start by creating their own separate home from one shared beta link.",
+    "objective": "Let each family send the product texts it reviewed to Claude and confirm every proposal, delivered switched off.",
     "behaviors": [
       "Load the authenticated family profile or an empty onboarding state.",
       "Configure name, postcode, selected stores and basket for that family.",
@@ -23,7 +23,8 @@
       "Keep AI off without a provider, operator switch and family permission; reserve the maximum cost before any call.",
       "List, renew and close separate homes from the operator session without showing their purchases or people.",
       "Filter doubtful texts whole, preview the exact remaining content and reject an approval if anything changed; send nothing.",
-      "Create a home only with the current shared beta link, which opens no existing home and can be changed or turned off."
+      "Create a home only with the current shared beta link, which opens no existing home and can be changed or turned off.",
+      "Send only approved texts in one reserved call, validate the answer whole and store proposals that a person must confirm; without its own key nothing is sent."
     ],
     "exclusions": [
       "Reconstrucción aislada NOT_TESTED; sin nivel organizativo G1–G5",
@@ -35,20 +36,20 @@
     "owner": "GuiMiran"
   },
   "authorization": {
-    "source": "The owner asked on 2026-12-29 for the app to start with creating your own home from one shared link. The owner has not yet reviewed this code.",
+    "source": "Project coordinator asked for this phase switched off, without a key, real calls, spending or production release; the owner merged the 704 specification (PR 11) but has not expressly approved this code.",
     "allowedActions": [
       "Implementación en rama y PR revisable",
       "Pruebas sintéticas y consulta de escaparates públicos",
       "Documentación y trazabilidad",
       "Trabajo delegado autorizado previamente"
     ],
-    "executionPolicy": "Reviewable pull request only; merge and deployment belong to the owner. One additive table; no private data."
+    "executionPolicy": "Reviewable pull request only; merge and deployment belong to the owner. No schema change; no key, real provider call or private data."
   },
   "baseline": {
-    "commit": "b0049d543f2306e14aed9c5f34aea344f10b8ca6",
-    "snapshotRef": "docs/brownfield/beta-signup-baseline.json",
-    "snapshotSha256": "99e65fdbd88087028a0e011b3869b6f94bbb1f0c04051cc71dfaeccb08e8a986",
-    "workingTreeDeltaRef": "specs/710-beta-signup/spec.md",
+    "commit": "5b859dc6689d442c1ad6a69fefd5c7a2f223e6b2",
+    "snapshotRef": "docs/brownfield/claude-proposals-baseline.json",
+    "snapshotSha256": "65e606dd5ea413f16da5ecaac119a00bcbffea21c01993b1877bb8d43d99dad3",
+    "workingTreeDeltaRef": "specs/710-claude-proposals/spec.md",
     "limitations": [
       "Historical metadata/report text was privacy-redacted under owner instruction; not original byte-exact evidence.",
       "This patch does not remove data from old Git commits or archived copies."
@@ -238,7 +239,7 @@
   "review": {
     "reviewer": null,
     "reviewedRevision": null,
-    "scope": "Beta signup 0.12.0; pending owner and independent review.",
+    "scope": "Claude proposals 0.13.0, switched off; pending owner and independent review.",
     "decision": "pending_owner_review",
     "recordRef": null
   }

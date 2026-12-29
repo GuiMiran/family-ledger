@@ -45,6 +45,6 @@ components:
             required: [text, reason]
             properties:
               text: {type: string}
-              reason: {enum: [private, too_long]}
+              reason: {enum: [private, too_long, attempts]}
         waiting: {type: integer, description: Allowed texts left for another request}
         fingerprint: {type: string, pattern: '^[0-9a-f]{64}$'}

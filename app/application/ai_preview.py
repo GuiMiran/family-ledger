@@ -17,6 +17,7 @@ from app.infrastructure.db.orm import NormalizationReview, ProductAlias
 from app.infrastructure.normalization.matchers import normalize_text
 
 MAX_ITEMS = 40
+MAX_ATTEMPTS = 3
 MAX_CANDIDATES = 8
 # Low on purpose: AI is needed when texts look little alike, and MAX_CANDIDATES bounds what leaves.
 MIN_LIKENESS = 0.25
@@ -31,6 +32,20 @@ class ApprovedItem:
     review_id: uuid.UUID
     text: str
     names: tuple[str, ...]
+    product_ids: tuple[uuid.UUID, ...]
+
+
+def attempts(review: NormalizationReview) -> int:
+    return (review.ai_proposal or {}).get("attempts", 0)
+
+
+def answered(review: NormalizationReview) -> bool:
+    """Only the count of attempts is not an answer."""
+    return bool(set(review.ai_proposal or {}) - {"attempts"})
+
+
+def text_key(review: NormalizationReview) -> str:
+    return clean(review.alias_text).lower()
 
 
 def _trigrams(text: str) -> frozenset[str]:
@@ -54,14 +69,15 @@ def _candidates(session: Session, family_id: uuid.UUID):
 
 
 def build(session: Session, family_id: uuid.UUID) -> dict:
-    groups: dict[str, tuple[uuid.UUID, str]] = {}
+    groups: dict[str, tuple[uuid.UUID, str, int]] = {}
     for review, _, _ in session.execute(owned_reviews(family_id).where(NormalizationReview.status == "pending")
                                         .order_by(NormalizationReview.created_at, NormalizationReview.id)):
         # The store never leaves, so the same text in two stores is one question.
         text = clean(review.alias_text)
-        if text and review.ai_proposal is None:
-            groups.setdefault(text.lower(), (review.id, text))
-    checked = [(review_id, text, exclusion(text)) for review_id, text in groups.values()]
+        if text and not answered(review):
+            groups.setdefault(text_key(review), (review.id, text, attempts(review)))
+    checked = [(review_id, text, exclusion(text) or ("attempts" if tried >= MAX_ATTEMPTS else None))
+               for review_id, text, tried in groups.values()]
     allowed = [(review_id, text) for review_id, text, reason in checked if reason is None]
 
     names, wordings = _candidates(session, family_id)
@@ -84,12 +100,15 @@ def approve(session: Session, family_id: uuid.UUID, fingerprint: str, *,
             removed_items: Collection[uuid.UUID] = (), removed_products: Collection[uuid.UUID] = ()) -> list[ApprovedItem]:
     """Return exactly what the family saw minus what it removed, or raise PreviewChanged.
 
-    No route calls this yet: sending also needs a reservation from ai_budget.reserve."""
+    Sending also needs the reservation that ai_suggestions makes in the same transaction."""
     shown = build(session, family_id)
     names = {uuid.UUID(p["id"]): p["name"] for p in shown["products"]}
     items = {uuid.UUID(i["id"]): i for i in shown["items"]}
     if shown["fingerprint"] != fingerprint or set(removed_items) - set(items) or set(removed_products) - set(names):
         raise PreviewChanged()
-    return [ApprovedItem(key, item["text"], tuple(
-                names[product] for product in map(uuid.UUID, item["product_ids"]) if product not in removed_products))
-            for key, item in items.items() if key not in removed_items]
+    approved = []
+    for key, item in items.items():
+        if key not in removed_items:
+            kept = tuple(p for p in map(uuid.UUID, item["product_ids"]) if p not in removed_products)
+            approved.append(ApprovedItem(key, item["text"], tuple(names[p] for p in kept), kept))
+    return approved

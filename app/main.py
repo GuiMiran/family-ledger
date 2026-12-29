@@ -19,10 +19,12 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session
 from app.application.ai_budget import load_config
+from app.application.ai_suggestions import Suggester
 from app.application.receipt_commands import validated_receipt, request_digest, project_confirmed
 from app.application.receipt_ingestion import ReceiptIngestionService
 from app.core.auth import current_family
 from app.domain.receipts.models import ParsedReceipt
+from app.infrastructure.claude_suggestions import from_environment
 from app.infrastructure.db.orm import Base, Family, Receipt, ReceiptSubmission, InventoryEntry
 from app.infrastructure.db.session import create_db_engine, create_session_factory
 from app.infrastructure.db.migrations import initialize_database
@@ -42,7 +44,7 @@ def receipt_view(receipt):
                       for x in sorted(receipt.lines, key=lambda row: row.line_number)]}
 
 def create_app(database_url=None, jwt_secret=None, *, initialize_schema=False, shopping_collector=None, ocr_provider=None, ai_provider=None):
-    api = FastAPI(title="Family Ledger API", version="0.12.0", description="Cada euro tiene un propósito.")
+    api = FastAPI(title="Family Ledger API", version="0.13.0", description="Cada euro tiene un propósito.")
     @api.middleware("http")
     async def private_cache_policy(request, call_next):
         response = await call_next(request)
@@ -52,7 +54,9 @@ def create_app(database_url=None, jwt_secret=None, *, initialize_schema=False, s
     url = database_url or os.environ.get("DATABASE_URL")
     api.state.jwt_secret = jwt_secret if jwt_secret is not None else os.environ.get("JWT_SECRET")
     api.state.operator_link_sha256 = None
-    # Without a provider AI stays off whatever the configuration says; this version ships none.
+    # Without this feature's own key there is no provider, and AI stays off whatever else is configured.
+    ai_provider = ai_provider or from_environment(os.environ)
+    api.state.ai_suggester = Suggester(ai_provider) if ai_provider is not None else None
     api.state.ai_config = load_config(os.environ) if ai_provider is not None else None
     api.state.engine = create_db_engine(url) if url else None
     api.state.sessions = create_session_factory(api.state.engine) if api.state.engine else None

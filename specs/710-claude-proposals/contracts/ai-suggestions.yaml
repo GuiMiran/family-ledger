@@ -1,0 +1,50 @@
+openapi: 3.1.0
+info: {title: Family AI proposals, version: 0.13.0}
+paths:
+  /api/v1/product-suggestions:
+    post:
+      summary: Send what the family saw, minus what it removed, and store the proposals
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [fingerprint]
+              properties:
+                fingerprint: {type: string, pattern: '^[0-9a-f]{64}$', description: Taken from the preview}
+                removed_items: {type: array, maxItems: 40, items: {type: string, format: uuid}}
+                removed_products: {type: array, maxItems: 320, items: {type: string, format: uuid}}
+      responses:
+        '200':
+          description: Proposals stored; nothing is confirmed
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [proposed, unknown]
+                properties: {proposed: {type: integer}, unknown: {type: integer}}
+        '401': {description: No valid access}
+        '403': {description: Family not provisioned, or change not sent by the app}
+        '409': {description: AI is off, everything was removed or the preview changed. Nothing was sent}
+        '422': {description: Invalid body, or too much text for one call. Nothing was sent}
+        '423': {description: The family already has a call in progress. Nothing was sent}
+        '429': {description: The monthly limit does not cover this call. Nothing was sent}
+        '502': {description: The call was made and gave no usable answer; it counts as spending}
+        '503': {description: Paused after a configuration error. Nothing was sent}
+  /api/v1/product-reviews:
+    get:
+      summary: Existing list; each item gains a proposal
+      responses:
+        '200':
+          description: The proposal is null, or one of these
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - {type: 'null'}
+                  - {type: object, required: [kind, product], properties: {kind: {const: product}, product: {type: object}}}
+                  - {type: object, required: [kind, name], properties: {kind: {const: new}, name: {type: string}}}
+                  - {type: object, required: [kind], properties: {kind: {const: unknown}}}
