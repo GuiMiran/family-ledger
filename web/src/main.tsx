@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import './style.css';
 import {Icon,BottomNav,Home,Pantry,Capture,Menus,Savings,type View,type Receipt,type Purchase,type Analytics,type Api} from './mobile';
+import {Review,type Doubt} from './review';
 
 // Consume the invitation before rendering or making requests. Session memory only.
 const accessFragment = new URLSearchParams(window.location.hash.slice(1));
@@ -16,6 +17,7 @@ const request:Api=async(path,method='GET',body,extraHeaders={})=>{
  if(!response.ok){
   if(response.status===401||response.status===403){window.dispatchEvent(new Event('family-session-expired'));throw new Error('Esta invitación ya no es válida.');}
   if(path==='receipts/extract')throw new Error(response.status===413?'La foto supera el tamaño permitido. Haz otra con menor resolución.':response.status===415?'Usa una foto JPEG, PNG o WebP.':response.status===422?'No hemos podido leer el ticket con fiabilidad. Haz otra foto completa y bien iluminada.':'La lectura del ticket no está disponible ahora. Reintenta con la misma foto más tarde.');
+  if(path.startsWith('product-reviews/'))throw new Error(response.status===409?'Este producto ya se guardó con otra respuesta. Actualiza los datos para ver la lista al día.':response.status===404?'Este producto ya no está disponible. Actualiza los datos y vuelve a elegir.':response.status===422?'Revisa el nombre del producto.':'No se ha podido guardar. Puedes reintentar sin volver a escribir.');
   throw new Error(response.status===422?'Revisa los campos y los importes: no hemos podido validar estos datos.':response.status===409?'El envío ya existe con otro contenido. Conserva este borrador y revisa el resultado antes de repetir.':'No hemos podido completar la consulta. Puedes reintentar sin perder este borrador.');
  }
  return response.json();
@@ -152,17 +154,19 @@ function App(){
  const [inventory,setInventory]=useState<Purchase[]|null>(null);
  const [analytics,setAnalytics]=useState<Analytics|null>(null);
  const [dashboard,setDashboard]=useState<Dashboard|null>(null);
+ const [doubts,setDoubts]=useState<{total:number;items:Doubt[]}|null>(null);
  const [loading,setLoading]=useState(false);
  const [error,setError]=useState('');
  const [expired,setExpired]=useState(false);
  async function reload(){
   setLoading(true);setError('');
-  const results=await Promise.allSettled([request('receipts?limit=100'),request('inventory?limit=100'),request('analytics'),request('dashboard')]);
+  const results=await Promise.allSettled([request('receipts?limit=100'),request('inventory?limit=100'),request('analytics'),request('dashboard'),request('product-reviews?limit=100')]);
   if(results[0].status==='fulfilled')setReceipts(results[0].value);
   if(results[1].status==='fulfilled')setInventory(results[1].value.items);
   if(results[2].status==='fulfilled')setAnalytics(results[2].value);
   if(results[3].status==='fulfilled')setDashboard(results[3].value);
-  if(results.slice(0,3).some(r=>r.status==='rejected'))setError('Algunos datos no se han podido actualizar. La información que ves puede corresponder a la consulta anterior.');
+  if(results[4].status==='fulfilled')setDoubts(results[4].value);
+  if([...results.slice(0,3),results[4]].some(r=>r.status==='rejected'))setError('Algunos datos no se han podido actualizar. La información que ves puede corresponder a la consulta anterior.');
   setLoading(false);
  }
  useEffect(()=>{const expire=()=>setExpired(true);window.addEventListener('family-session-expired',expire);if(invitation)void reload();return()=>window.removeEventListener('family-session-expired',expire);},[]);
@@ -170,7 +174,8 @@ function App(){
  if(!invitation||expired)return <main className="welcome"><div className="brand-mark">f<span>·</span></div><span className="eyebrow">FAMILY LEDGER</span><h1>Tu familia.<br/><span>Un poco más de calma.</span></h1><p>Organiza tus compras, consulta tus registros y decide con perspectiva.</p><div className="welcome-note"><Icon name="user"/><div><strong>Entra con tu invitación familiar</strong><p>{accessError|| (expired?'Este enlace ya no da acceso. Solicita una nueva invitación a quien gestiona vuestra familia.':'Abre el enlace privado de tu familia para empezar. Cada familia configura su propio espacio.')}</p></div></div><small>La invitación solo permanece en memoria durante esta sesión. Si recargas, vuelve a abrir el enlace.</small></main>;
  return <div className="family-app"><header className="family-header"><button className="logo" onClick={()=>navigate('home')} aria-label="Family Ledger, inicio"><span className="brand-mark small">f<span>·</span></span><span>Family Ledger<small>UN POCO MÁS DE CALMA</small></span></button><button className={'profile-button '+(view==='profile'?'active':'')} onClick={()=>navigate('profile')} aria-label="Perfil de mi familia"><Icon name="user" size={20}/><span>{profile?.family_name||'Mi familia'}</span></button></header><main className="mobile-main">
  {error&&<div className="alert" role="alert">{error}<button className="text-action" disabled={loading} onClick={()=>void reload()}>Actualizar datos</button></div>}
- {view==='home'&&<Home analytics={analytics} receipts={receipts} onNavigate={navigate} loading={loading}/>}
+ {view==='home'&&<Home doubts={doubts?.total||0} analytics={analytics} receipts={receipts} onNavigate={navigate} loading={loading}/>}
+ {view==='review'&&<Review doubts={doubts?.items??null} total={doubts?.total||0} api={request} onResolved={reload}/>}
  {view==='pantry'&&<Pantry items={inventory} loading={loading}/>}
  <div hidden={view!=='capture'}><Capture api={request} onSaved={reload}/></div>
  {view==='menus'&&<Menus/>}

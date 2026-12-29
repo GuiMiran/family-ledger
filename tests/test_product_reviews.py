@@ -245,3 +245,55 @@ def test_every_route_needs_a_provisioned_family(ctx):
         body = {"product_id": str(ids["shared"])} if method == "POST" else None
         assert client.request(method, P + path, json=body).status_code == 401
         assert client.request(method, P + path, json=body, headers=auth(uuid.uuid4())).status_code == 403
+
+
+def test_known_chain_is_created_once_and_keeps_answers_apart(ctx):
+    app, client, ids = ctx
+    for store in ("lidl", "lidl", "mercadona"):
+        buy(client, ids["a"], store=store)
+    items = {i["store"]: i for i in pending(client, ids["a"])["items"]}
+    assert set(items) == {"Lidl", "Mercadona"} and items["Lidl"]["occurrences"] == 2
+    assert count(app, Supermarket, Supermarket.parser_key == "lidl") == 1
+    assert resolve(client, ids["a"], items["Lidl"]["id"], product_id=str(ids["shared"])).status_code == 200
+    assert count(app, ProductPriceHistory, ProductPriceHistory.supermarket_id.is_(None)) == 0
+    buy(client, ids["a"], store="lidl")
+    buy(client, ids["a"], store="mercadona")
+    assert [(i["store"], i["occurrences"]) for i in pending(client, ids["a"])["items"]] == [("Mercadona", 2)]
+
+
+def test_answer_without_store_never_applies_to_an_identified_store(ctx):
+    app, client, ids = ctx
+    buy(client, ids["a"], store="unlisted")
+    review = pending(client, ids["a"])["items"][0]["id"]
+    assert resolve(client, ids["a"], review, product_id=str(ids["shared"])).status_code == 200
+    buy(client, ids["a"], store="unlisted")
+    assert pending(client, ids["a"])["total"] == 0
+    buy(client, ids["a"], ("QX UNKNOWN", "QX UNKNOWM"))
+    assert {i["store"] for i in pending(client, ids["a"])["items"]} == {"Synthetic shop"}
+    assert pending(client, ids["a"])["total"] == 2
+
+
+@pytest.mark.parametrize("guess_first", [True, False])
+def test_manual_answer_wins_over_a_concurrently_learned_guess(ctx, guess_first):
+    from app.infrastructure.normalization.matchers import ExactMatcher
+    app, client, ids = ctx
+    low, high = uuid.UUID(int=1), uuid.UUID(int=2)
+    with app.state.sessions.begin() as s:
+        guess = Product(canonical_name="Guess", family_id=ids["a"])
+        s.add(guess)
+        s.flush()
+        shop = s.scalars(select(Supermarket).where(Supermarket.parser_key == "synthetic")).one()
+        common = dict(family_id=ids["a"], supermarket_id=shop.id, alias_text="QX UNKNOWN")
+        s.add_all([ProductAlias(id=low if guess_first else high, product_id=guess.id, match_type="fuzzy", **common),
+                   ProductAlias(id=high if guess_first else low, product_id=ids["shared"], match_type="manual", **common)])
+        s.flush()
+        assert ExactMatcher(s).match("QX UNKNOWN", shop.id, ids["a"]).product_id == ids["shared"]
+
+
+def test_same_text_in_other_case_is_one_doubt(ctx):
+    app, client, ids = ctx
+    buy(client, ids["a"], ("QX UNKNOWN", "Qx Unknown"))
+    (item,) = pending(client, ids["a"])["items"]
+    assert item["occurrences"] == 2
+    assert resolve(client, ids["a"], item["id"], product_id=str(ids["shared"])).json()["resolved"] == 2
+    assert count(app, ProductAlias) == 1

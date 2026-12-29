@@ -41,7 +41,7 @@ def receipt_view(receipt):
                       for x in sorted(receipt.lines, key=lambda row: row.line_number)]}
 
 def create_app(database_url=None, jwt_secret=None, *, initialize_schema=False, shopping_collector=None, ocr_provider=None):
-    api = FastAPI(title="Family Ledger API", version="0.4.1", description="Cada euro tiene un propósito.")
+    api = FastAPI(title="Family Ledger API", version="0.5.0", description="Cada euro tiene un propósito.")
     @api.middleware("http")
     async def private_cache_policy(request, call_next):
         response = await call_next(request)
@@ -198,6 +198,8 @@ def create_app(database_url=None, jwt_secret=None, *, initialize_schema=False, s
     install_dashboard_routes(api, database)
     from app.api.capture import install_capture_routes
     install_capture_routes(api, database, ocr_provider)
+    from app.api.product_reviews import install_product_review_routes
+    install_product_review_routes(api, database)
     from app.api.shopping import install_shopping_routes
     install_shopping_routes(api, database, shopping_collector)
     from pathlib import Path

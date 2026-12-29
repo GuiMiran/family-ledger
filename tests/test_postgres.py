@@ -180,3 +180,17 @@ def test_postgres_concurrent_reviews_share_one_new_product(pg_app):
     with app.state.sessions() as session:
         assert session.scalar(select(func.count()).select_from(Product)) == 1
         assert session.scalar(select(func.count()).select_from(ProductAlias)) == 4
+
+
+def test_postgres_concurrent_first_receipts_create_one_chain(pg_app):
+    from app.infrastructure.db.orm import Receipt, Supermarket
+    app, family_id = pg_app
+    def submit(number):
+        headers = {"Authorization": "Bearer " + issue_family_token(SECRET, family_id), "Idempotency-Key": f"chain-{number}"}
+        with TestClient(app) as client:
+            return client.post("/api/v1/receipts", json={**payload(), "supermarket_key": "lidl"}, headers=headers)
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        assert [r.status_code for r in pool.map(submit, range(8))] == [201] * 8
+    with app.state.sessions() as session:
+        chain = session.scalars(select(Supermarket).where(Supermarket.parser_key == "lidl")).one()
+        assert session.scalar(select(func.count()).select_from(Receipt).where(Receipt.supermarket_id == chain.id)) == 8

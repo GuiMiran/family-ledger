@@ -22,6 +22,7 @@ from dataclasses import dataclass, field
 from decimal import Decimal
 
 from sqlalchemy import delete, or_, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.domain.normalization.pipeline import AIProductProposer
@@ -43,6 +44,8 @@ from app.infrastructure.normalization.matchers import (
 
 _LEARN_THRESHOLD = 0.80  # fuzzy/ai por encima → alias aprendido
 _AI_ACCEPT_THRESHOLD = 0.85
+# Chains with their own parser; any other key stays without a store.
+_KNOWN_CHAINS = {"makro": "Makro", "lidl": "Lidl", "mercadona": "Mercadona"}
 
 
 @dataclass
@@ -269,9 +272,19 @@ class ReceiptIngestionService:
 
     # ──────────────────────────────────────────────
     def _resolve_supermarket(self, parser_key: str) -> Supermarket | None:
-        return self.session.execute(
-            select(Supermarket).where(Supermarket.parser_key == parser_key)
-        ).scalar_one_or_none()
+        query = select(Supermarket).where(Supermarket.parser_key == parser_key)
+        found = self.session.execute(query).scalar_one_or_none()
+        if found is not None or parser_key not in _KNOWN_CHAINS:
+            return found
+        # Without its row, a known chain would be stored as an unknown shop and
+        # its names and prices would mix with those of every other shop.
+        try:
+            with self.session.begin_nested():
+                created = Supermarket(name=_KNOWN_CHAINS[parser_key], parser_key=parser_key)
+                self.session.add(created)
+            return created
+        except IntegrityError:  # another receipt created it first
+            return self.session.execute(query).scalar_one_or_none()
 
     def _resolve_ai_proposal(
         self, proposal: dict, family_id: uuid.UUID
