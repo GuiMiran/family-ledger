@@ -165,11 +165,11 @@ def list_homes(session: Session):
         .order_by(FamilyHome.created_at, Family.id)).all()
 
 
-def add_home(session: Session, operator_family: uuid.UUID, name: str, owner: str) -> tuple[uuid.UUID, str] | None:
+def add_home(session: Session, operator_family: uuid.UUID, owner: str) -> tuple[uuid.UUID, str] | None:
     lock_family(session, operator_family)
     if session.scalar(select(func.count()).select_from(FamilyHome)) >= MAX_HOMES:
         return None
-    family = Family(name=name)
+    family = Family(name="")  # Blank until its owner registers the home.
     session.add(family)
     session.flush()
     member, link = add_member(session, family.id, owner)
@@ -184,6 +184,20 @@ def home_owner(session: Session, family_id: uuid.UUID) -> FamilyMember | None:
     return session.execute(
         select(FamilyMember).join(FamilyHome, FamilyHome.owner_id == FamilyMember.id)
         .where(FamilyHome.family_id == family_id).with_for_update(of=FamilyMember)).scalar_one_or_none()
+
+
+def awaits_registration(session: Session, member: FamilyMember) -> bool:
+    return session.scalar(select(FamilyHome.family_id).join(Family, Family.id == FamilyHome.family_id).where(
+        FamilyHome.owner_id == member.id, Family.name == "")) is not None
+
+
+def register_home(session: Session, owner: FamilyMember, name: str) -> bool:
+    """The caller holds the family lock. Only the first name counts."""
+    family = session.get(Family, owner.family_id, populate_existing=True)
+    if family.name == "":
+        family.name = name
+        session.flush()
+    return family.name == name
 
 
 def close_home(session: Session, owner: FamilyMember) -> None:

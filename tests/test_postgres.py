@@ -307,7 +307,7 @@ def test_postgres_closing_a_home_beats_simultaneous_entries_and_invites(pg_app, 
 
     admin = enter(code)[0]
     for number in range(5):
-        made = admin.post("/api/v1/access/homes", json={"name": f"Home {number}", "owner": "Owner"}).json()
+        made = admin.post("/api/v1/access/homes", json={"owner": f"Owner {number}"}).json()
         owner = enter(made["invitation"])[0]
         person = owner.post("/api/v1/access/members", json={"name": "Person"}).json()["invitation"]
         with ThreadPoolExecutor(max_workers=6) as workers:

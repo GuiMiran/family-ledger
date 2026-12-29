@@ -2,6 +2,7 @@
 decide about AI and see what would leave. Synthetic data only; the AI provider is an empty object that cannot be called."""
 import hashlib
 import os
+import re
 import secrets
 import shutil
 import socket
@@ -52,8 +53,9 @@ home = 'Tu casa, en orden.'
 
 
 def opened(page):
+    # A link opened in a tab that already shows the app reloads it: wait for that, not for the old page.
+    expect(page).to_have_url(re.compile(r'^[^#]*$'))
     expect(page.get_by_role('heading', name=home)).to_be_visible()
-    assert '#' not in page.url
 
 
 try:
@@ -164,17 +166,22 @@ try:
 
         # Another family gets its own home, administered by its own person.
         homes = admin.get_by_label('Otras casas')
-        homes.get_by_label('Nombre de la casa').fill('Casa de prueba')
-        homes.get_by_label('Quién la lleva').fill('Hermano')
-        homes.get_by_role('button', name='Crear casa').click()
+        homes.get_by_label('¿Para quién es?').fill('Hermano')
+        homes.get_by_role('button', name='Crear enlace para otra casa').click()
         expect(homes.get_by_role('heading', name='Enlace de Hermano')).to_be_visible()
         home_link = homes.locator('.access-link').inner_text()
         homes.scroll_into_view_if_needed()
         shot(admin, 'home-created')
         owner = phone().new_page()
         owner.goto(home_link)
+        expect(owner.get_by_role('heading', name='Hola, Hermano. Crea tu casa')).to_be_visible()
+        owner.reload()
+        owner.get_by_label('¿Cómo se llama tu casa?').fill('Casa de prueba')
+        shot(owner, 'register-home')
+        owner.get_by_role('button', name='Crear mi casa').click()
         opened(owner)
-        expect(owner.get_by_text('Hola, Hermano. Ya estás dentro.')).to_be_visible()
+        expect(owner.get_by_text('Hola, Hermano. Tu casa ya está creada.')).to_be_visible()
+        shot(owner, 'home-ready')
         owner.get_by_role('button', name='Perfil de mi familia').click()
         expect(owner.get_by_label('Otras casas')).to_have_count(0)
         expect(owner.get_by_text('Administras esta casa')).to_be_visible()
