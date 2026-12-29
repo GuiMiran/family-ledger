@@ -6,10 +6,10 @@
   "project": {
     "name": "Family Ledger",
     "repository": "https://github.com/GuiMiran/family-ledger",
-    "version": "0.11.0"
+    "version": "0.12.0"
   },
   "scope": {
-    "objective": "Let each family register its own separate home from a personal link sent by the operator.",
+    "objective": "Let each person start by creating their own separate home from one shared beta link.",
     "behaviors": [
       "Load the authenticated family profile or an empty onboarding state.",
       "Configure name, postcode, selected stores and basket for that family.",
@@ -21,9 +21,9 @@
       "List unrecognized lines of confirmed receipts and resolve them once per family, store and printed text.",
       "Invite, renew and remove personal links from the administrator session; keep device sessions in an HttpOnly cookie.",
       "Keep AI off without a provider, operator switch and family permission; reserve the maximum cost before any call.",
-      "Create, list, renew and close separate homes from the operator session without showing their purchases or people.",
+      "List, renew and close separate homes from the operator session without showing their purchases or people.",
       "Filter doubtful texts whole, preview the exact remaining content and reject an approval if anything changed; send nothing.",
-      "Let only the person in charge name a pending home, once, on first entry."
+      "Create a home only with the current shared beta link, which opens no existing home and can be changed or turned off."
     ],
     "exclusions": [
       "Reconstrucción aislada NOT_TESTED; sin nivel organizativo G1–G5",
@@ -35,20 +35,20 @@
     "owner": "GuiMiran"
   },
   "authorization": {
-    "source": "The owner asked on 2026-12-29 to be super administrator and for each family to register its own home. The owner has not yet reviewed this code.",
+    "source": "The owner asked on 2026-12-29 for the app to start with creating your own home from one shared link. The owner has not yet reviewed this code.",
     "allowedActions": [
       "Implementación en rama y PR revisable",
       "Pruebas sintéticas y consulta de escaparates públicos",
       "Documentación y trazabilidad",
       "Trabajo delegado autorizado previamente"
     ],
-    "executionPolicy": "Reviewable pull request only; merge and deployment belong to the owner. No schema change or private data."
+    "executionPolicy": "Reviewable pull request only; merge and deployment belong to the owner. One additive table; no private data."
   },
   "baseline": {
-    "commit": "4a4242ce4d170dff6c559d35a5432fd7dba3680d",
-    "snapshotRef": "docs/brownfield/self-registered-homes-baseline.json",
-    "snapshotSha256": "386d6bd2405086231862f792f3f9a0bd988d13df68b06a14a9d87607a25c90de",
-    "workingTreeDeltaRef": "specs/709-self-registered-homes/spec.md",
+    "commit": "b0049d543f2306e14aed9c5f34aea344f10b8ca6",
+    "snapshotRef": "docs/brownfield/beta-signup-baseline.json",
+    "snapshotSha256": "f05b99d903084794bed35f856a64cb99e5609811d3f326fbca358421b9258912",
+    "workingTreeDeltaRef": "specs/710-beta-signup/spec.md",
     "limitations": [
       "Historical metadata/report text was privacy-redacted under owner instruction; not original byte-exact evidence.",
       "This patch does not remove data from old Git commits or archived copies."
@@ -238,7 +238,7 @@
   "review": {
     "reviewer": null,
     "reviewedRevision": null,
-    "scope": "Self-registered homes 0.11.0; pending owner and independent review.",
+    "scope": "Beta signup 0.12.0; pending owner and independent review.",
     "decision": "pending_owner_review",
     "recordRef": null
   }
