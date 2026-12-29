@@ -1,5 +1,5 @@
 """Real app, real browser and a disposable SQLite database: enter, stay, invite, revoke and
-decide about AI. Synthetic data only; the AI provider is an empty object that cannot be called."""
+decide about AI and see what would leave. Synthetic data only; the AI provider is an empty object that cannot be called."""
 import hashlib
 import os
 import secrets
@@ -18,7 +18,7 @@ from playwright.sync_api import expect, sync_playwright
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from app.infrastructure.db.migrations import initialize_database
-from app.infrastructure.db.orm import Family
+from app.infrastructure.db.orm import Family, NormalizationReview, Product, Receipt, ReceiptLine
 from app.infrastructure.db.session import create_db_engine, create_session_factory
 
 shots = Path(os.environ.get('UI_SCREENSHOT_DIR', '/tmp'))
@@ -29,6 +29,15 @@ engine = create_db_engine(url)
 initialize_database(engine)
 with create_session_factory(engine).begin() as session:
     session.add(Family(id=family, name='Casa sintética'))
+    session.flush()
+    session.add_all([Product(canonical_name='Leche entera'), Product(canonical_name='Pan de molde'),
+                     receipt := Receipt(family_id=family, status='confirmed')])
+    session.flush()
+    for number, text in enumerate(['LECHE ENT 6X1L', 'PAN MOLDE', 'PARA PERSONA SINTETICA', 'SOCIO SINTETICO 12']):
+        session.add(line := ReceiptLine(receipt_id=receipt.id, line_number=number, raw_text=text, description=text, line_total=1))
+        session.flush()
+        session.add(NormalizationReview(receipt_line_id=line.id, alias_text=text))
+        session.flush()
 with socket.socket() as probe:
     probe.bind(('127.0.0.1', 0))
     port = probe.getsockname()[1]
@@ -95,6 +104,29 @@ try:
         ai.get_by_role('button', name='Activar para la familia').click()
         expect(ai.get_by_text('Activada para toda la familia.', exact=False)).to_be_visible()
 
+        # See what would leave and take texts and names out; nothing can be sent yet.
+        admin.get_by_role('button', name='Inicio', exact=True).click()
+        admin.get_by_role('button', name='4 productos por reconocer').click()
+        ask = admin.get_by_label('Pedir ayuda a la IA')
+        ask.get_by_role('button', name='Ver qué se enviaría').click()
+        expect(ask.get_by_text('Saldrían 3 textos y 2 nombres.')).to_be_visible()
+        expect(ask.get_by_role('checkbox', name='SOCIO SINTETICO 12')).to_have_count(0)
+        expect(ask.get_by_text('Puede tener un dato personal.')).to_be_visible()
+        ask.get_by_role('checkbox', name='PARA PERSONA SINTETICA').uncheck()
+        expect(ask.get_by_text('Saldrían 2 textos y 2 nombres.')).to_be_visible()
+        ask.scroll_into_view_if_needed()
+        ask.screenshot(path=str(shots / 'family-access-ai-preview.png'))
+        shot(admin, 'ai-preview-page')
+        ask.get_by_role('checkbox', name='PAN MOLDE').uncheck()
+        expect(ask.get_by_role('checkbox', name='Pan de molde')).to_have_count(0)
+        ask.get_by_role('checkbox', name='Leche entera').uncheck()
+        expect(ask.get_by_text('Saldría 1 texto y 0 nombres.')).to_be_visible()
+        expect(ask.get_by_role('button')).to_have_text(['Cerrar'])
+        # Answering by hand makes what was shown out of date.
+        admin.get_by_role('button', name='PAN MOLDE').click()
+        admin.get_by_role('button', name='Pan de molde', exact=True).click()
+        expect(ask.get_by_role('button')).to_have_text(['Ver qué se enviaría'])
+
         mum_phone = phone()
         mum = mum_phone.new_page()
         mum.goto(link)
@@ -150,4 +182,4 @@ finally:
     server.wait(10)
     engine.dispose()
     folder.cleanup()
-print('PASS: enter, stay after reload, reuse the link, leave, invite, revoke and decide about AI in a real browser')
+print('PASS: enter, stay after reload, reuse the link, leave, invite, revoke, decide about AI and preview it in a real browser')
