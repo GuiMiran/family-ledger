@@ -1,5 +1,7 @@
 # Tareas: reconocer productos con IA
 
+> **Sustituida en parte**: la revisión manual se construyó en [703](../703-manual-product-review/spec.md) y la fase con IA se redefine en [704](../704-ai-proposal-privacy-budget/spec.md). No programar la IA a partir de este documento.
+
 **Entrada**: [spec.md](spec.md) y [plan.md](plan.md). Ninguna tarea de código empieza antes de T001.
 
 ## Fase 0 · Aprobación
