@@ -252,9 +252,3 @@ def test_approval_rejects_unknown_removals_and_other_families(ctx):
             approve(app, ids["a"], shown, **removed)
     with pytest.raises(ai_preview.PreviewChanged):
         approve(app, ids["b"], shown)
-
-
-def test_no_route_can_send(ctx):
-    app, _, _ = ctx
-    paths = {path for path in app.openapi()["paths"] if "suggestions" in path}
-    assert paths == {PATH}

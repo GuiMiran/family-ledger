@@ -65,4 +65,6 @@ Una casa por familia 0.9.0: cada familia tiene sus datos y su propia administrac
 
 Tickets 0.14.0: lo mal leído se corrige en pantalla, se apuntan compras de cualquier tienda, se avisa de repetidos y se pueden borrar. Ver [foto y revisión](docs/operations/mobile-app-v0.4.md).
 
-Vista previa de la IA 0.10.0: filtro de datos personales y pantalla con los textos exactos que saldrían. Todavía no se envía nada. Ver [operación y límites](docs/operations/ai-controls.md).
+Vista previa de la IA 0.10.0: filtro de datos personales y pantalla con los textos exactos que saldrían. Ver [operación y límites](docs/operations/ai-controls.md).
+
+Propuestas de Claude 0.15.0, apagadas: la familia envía los textos que ha revisado y confirma cada propuesta. Sin una clave propia no se envía ni se gasta nada, y todavía no hay ninguna. Ver [operación y límites](docs/operations/ai-controls.md).

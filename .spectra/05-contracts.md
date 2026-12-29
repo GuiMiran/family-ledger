@@ -28,3 +28,5 @@
 - OP-017 MUST · Avisar de repetidos: PRE familia autenticada, fecha y total; POST tickets propios con ambos iguales, sin escribir; ERROR 401 o 403. US-017; AC-027.
 
 - OP-018 MUST · Borrar ticket: PRE familia autenticada y ticket propio; POST ticket y todo lo derivado eliminados en una transacción, o nada; ERROR 404 si no existe o es de otra familia. US-017; AC-027.
+
+- OP-016 MUST · Enviar a la IA: PRE familia autenticada, clave propia instalada, servicio encendido, permiso vigente, contenido idéntico al mostrado y coste máximo reservado; POST una sola llamada sin reintentos, gasto liquidado y propuestas guardadas sin confirmar nada; ERROR 409 si está apagada, vacía o ha cambiado, 422 si no es válida o es demasiado grande, 423 si hay otra en curso, 429 si no cabe en el límite, 502 sin respuesta útil y 503 en pausa. US-016; AC-025.

@@ -24,3 +24,5 @@
 - US-015 MUST: Como persona que estrena la app quiero empezar creando mi casa desde el enlace de la beta, para usarla con mis propios datos; como operador quiero repartir un solo enlace y poder apagarlo. AC-023 y AC-024. Contratos 708 y 710.
 
 - US-017 MUST: Como familia quiero corregir un ticket mal leído, apuntar compras de cualquier tienda y borrar un ticket repetido o equivocado, para que mis gastos sean los reales. AC-026 y AC-027. Contrato 711.
+
+- US-016 MUST: Como familia quiero enviar los textos que he revisado y recibir propuestas que puedo aceptar con un toque, para reconocer productos con menos trabajo sin perder la decisión. AC-025. Contrato 710.

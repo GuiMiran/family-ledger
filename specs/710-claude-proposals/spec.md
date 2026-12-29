@@ -3,7 +3,7 @@
 **Creada**: 2026-12-29 · **Estado**: candidata, pendiente de revisión del responsable
 **Origen**: fase 3 de [704-ai-proposal-privacy-budget](../704-ai-proposal-privacy-budget/spec.md), fusionada por el responsable en el PR 11.
 **Autorización**: el coordinador del proyecto pidió programarla apagada, sin clave, sin envíos y sin gasto. No es una aprobación del responsable. Encenderla, añadir una clave o gastar es decisión suya.
-**Base**: family-ledger `4a4242ce4d170dff6c559d35a5432fd7dba3680d` (0.10.0)
+**Base**: family-ledger `6c3e729` (0.14.0)
 
 ## Alcance
 
@@ -13,7 +13,7 @@ Se programa el camino completo: la familia envía los textos que ha visto, Claud
 
 - Se conservan: BR-007, BR-015, BR-017 a BR-019, INV-003 a INV-010, POL-002, OP-009, OP-012, OP-013.
 - Cambian: BR-003, porque la IA sale del guardado del ticket, y BR-004, porque ninguna propuesta se acepta sola. El umbral de 0,80 no cambia.
-- Se añaden: US-016, BR-021, INV-011, POL-005, AG-003, OP-016 y AC-025. El PR 17 ya usa OP-015 y AC-024.
+- Se añaden: US-016, BR-021, INV-011, POL-005, AG-003, OP-016 y AC-025. OP-015 y AC-024 son de otros contratos.
 
 ## Historia (P1): recibir una propuesta y confirmarla
 
@@ -28,8 +28,8 @@ Se programa el camino completo: la familia envía los textos que ha visto, Claud
 - **FR-002** La petición contiene solo textos aprobados, nombres de candidatos y códigos temporales, más instrucciones fijas. No lleva identificadores, tienda, familia, importes ni fechas, y el esquema de salida no contiene textos.
 - **FR-003** Una sola función llama al proveedor. Antes exige, en una transacción ya confirmada: permiso vigente, contenido idéntico al mostrado y reserva del coste máximo.
 - **FR-004** La llamada ocurre sin transacción abierta, sin reintentos automáticos y con una espera máxima de 30 segundos.
-- **FR-005** Cada duda admite 3 envíos sin resultado. Después se resuelve a mano. Una duda con resultado no se vuelve a enviar.
-- **FR-006** Cada línea recibe un candidato de los suyos, un nombre nuevo o «no lo sabe». Una respuesta con códigos desconocidos, ajenos o repetidos, o con un nombre no válido, se rechaza entera. Un nombre nuevo pasa el mismo filtro de datos personales.
+- **FR-005** Una petición mayor que el tamaño con precio conocido se rechaza sin enviar. Cada duda admite 3 envíos sin resultado. Después se resuelve a mano. Una duda con resultado no se vuelve a enviar.
+- **FR-006** Cada línea recibe un candidato de los suyos, un nombre nuevo o «no lo sabe». Una respuesta con códigos desconocidos, ajenos o repetidos, o con un nombre no válido, se rechaza entera. Un nombre nuevo pasa el mismo filtro de datos personales; si no lo pasa, esa línea queda como «no lo sabe».
 - **FR-007** Una propuesta no cambia línea, nombres aprendidos, despensa ni precios. Confirmar usa la ruta de resolución existente.
 - **FR-008** Si el permiso se retira durante la llamada, se cuenta el gasto y se descarta la respuesta.
 - **FR-009** El gasto real sustituye a la reserva solo cuando el proveedor informa del uso, también si la respuesta no sirve. En otro caso cuenta entera.
@@ -41,7 +41,7 @@ Se programa el camino completo: la familia envía los textos que ha visto, Claud
 
 - **SC-001** Cada requisito tiene una prueba automática. Las de la petición usan la biblioteca real con un transporte simulado, sin red.
 - **SC-002** En PostgreSQL, dos envíos iguales simultáneos producen una sola llamada.
-- **SC-003** Sin clave, la app se comporta como la 0.10.0.
+- **SC-003** Sin clave, la app se comporta como la 0.14.0.
 
 ## Fuera de alcance
 

@@ -15,7 +15,6 @@ from sqlalchemy import and_, func, or_, select
 from sqlalchemy.orm import Session
 
 from app.domain.normalization.pipeline import (
-    AIProductProposer,
     MatchResult,
     ProductMatcher,
 )
@@ -122,12 +121,4 @@ class FuzzyMatcher(ProductMatcher):
                 confidence=round(score, 3),
                 matched_alias=alias.alias_text,
             )
-        return None
-
-
-class NullAIProposer(AIProductProposer):
-    """Stub para tests/entornos sin IA. En producción: ClaudeProposer
-    (llamada a Claude API con la línea + categorías + productos similares)."""
-
-    def propose(self, alias_text: str, context: dict) -> dict | None:
         return None

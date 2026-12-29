@@ -37,4 +37,4 @@ Las pruebas de `test_ingestion.py` y `test_family_isolation.py` sobre aceptació
 
 ## Vuelta atrás
 
-Quitar la clave o `PRODUCT_AI_ENABLED` apaga los envíos. Volver a 0.10.0 ignora las propuestas guardadas.
+Quitar la clave o `PRODUCT_AI_ENABLED` apaga los envíos. Volver a 0.14.0 ignora las propuestas guardadas.
