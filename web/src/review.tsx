@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import {Icon,type Api} from './mobile';
+import {AiPreview} from './ai';
 export type Doubt = {id:string;text:string;store:string|null;unit:string;occurrences:number;last_purchase:string|null};
 type Product = {id:string;name:string;unit:string};
 const units:Record<string,string>={unit:'Unidades',kg:'Kilos',l:'Litros'};
@@ -39,8 +40,8 @@ export function Review({doubts,total,api,onResolved}:{doubts:Doubt[]|null;total:
  return <><div className="view-heading"><span className="eyebrow">UNA VEZ Y LISTO</span><h1>¿Qué producto<br/><span>es este?</span></h1><p>Dinos qué compraste y lo reconoceremos la próxima vez en la misma tienda.</p></div>
  {notice&&<div className="notice" role="status">{notice}</div>}
  {doubts===null?<div className="soft-empty">No hemos podido cargar los productos por reconocer. Vuelve a Inicio y actualiza los datos.</div>:!doubts.length?<div className="soft-empty"><Icon name="check" size={30}/><h3>Todo reconocido</h3><p>No quedan productos por revisar en tus tickets confirmados.</p></div>:
- <section className="review-list" aria-label="Productos por reconocer"><p className="note">{total===1?'Queda 1 producto':`Quedan ${total} productos`}. Una respuesta guardada no se puede cambiar todavía desde la app.</p>{doubts.map(doubt=><article className="review-card" key={doubt.id}>
+ <><AiPreview api={api} doubts={doubts}/><section className="review-list" aria-label="Productos por reconocer"><p className="note">{total===1?'Queda 1 producto':`Quedan ${total} productos`}. Una respuesta guardada no se puede cambiar todavía desde la app.</p>{doubts.map(doubt=><article className="review-card" key={doubt.id}>
   <button type="button" className="review-heading" aria-expanded={open===doubt.id} onClick={()=>{setNotice('');setOpen(open===doubt.id?null:doubt.id);}}><span><strong>{doubt.text}</strong><small>{doubt.store||'Tienda sin identificar'} · {doubt.occurrences===1?'aparece 1 vez':`aparece ${doubt.occurrences} veces`}</small></span><Icon name="arrow" size={17}/></button>
   {open===doubt.id&&<Answer doubt={doubt} api={api} onDone={async message=>{setNotice(message);await onResolved();}}/>}
- </article>)}</section>}</>;
+ </article>)}</section></>}</>;
 }

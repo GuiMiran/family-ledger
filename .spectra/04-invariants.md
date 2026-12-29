@@ -13,3 +13,5 @@
 - INV-008 MUST: Extraer una foto no escribe compras ni existencias. Solo el guardado validado e idempotente confirma y proyecta; fotos temporales y metadatos se eliminan. AC-016.
 
 - INV-009 MUST: La suma de gasto y reservas de IA nunca supera un límite al reservar, aunque haya consultas simultáneas. Una familia tiene como máximo una consulta en curso. Los registros de gasto no contienen textos ni respuestas. AC-021.
+
+- INV-010 MUST: Lo aprobado es exactamente lo mostrado menos lo que la familia quita. Cualquier cambio entre la vista y la aprobación la invalida. AC-022.

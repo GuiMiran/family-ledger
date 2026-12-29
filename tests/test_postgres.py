@@ -325,3 +325,21 @@ def test_postgres_closing_a_home_beats_simultaneous_entries_and_invites(pg_app, 
         assert session.scalar(select(func.count()).select_from(AccessSession)) == 1
         assert session.scalar(select(func.count()).select_from(FamilyMember)) == 6
     api.state.engine.dispose()
+
+
+def test_postgres_preview_offers_real_doubts_and_approves_them(pg_app, monkeypatch):
+    # The receipt service stores an empty proposal as JSON null here, unlike in SQLite.
+    from app.application import ai_preview, ai_settings
+    monkeypatch.setenv("PRODUCT_AI_ENABLED", "1")
+    _, family_id = pg_app
+    app = create_app(URL, SECRET, ai_provider=object())
+    with app.state.sessions.begin() as session:
+        ai_settings.change(session, family_id, True)
+    headers = {"Authorization": "Bearer " + issue_family_token(SECRET, family_id), "Idempotency-Key": "preview"}
+    with TestClient(app) as client:
+        assert client.post("/api/v1/receipts", json=payload(), headers=headers).status_code == 201
+        shown = client.post("/api/v1/product-suggestions/preview", headers=headers).json()
+    assert [item["text"] for item in shown["items"]] == ["SYNTHETIC"]
+    with app.state.sessions() as session:
+        assert [item.text for item in ai_preview.approve(session, family_id, shown["fingerprint"])] == ["SYNTHETIC"]
+    app.state.engine.dispose()

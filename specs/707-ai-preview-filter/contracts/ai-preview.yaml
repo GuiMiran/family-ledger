@@ -1,0 +1,50 @@
+openapi: 3.1.0
+info: {title: Family AI preview, version: 0.10.0}
+paths:
+  /api/v1/product-suggestions/preview:
+    post:
+      summary: Show what would leave for the AI. Nothing is sent, stored or reserved
+      responses:
+        '200': {description: Preview, content: {application/json: {schema: {$ref: '#/components/schemas/Preview'}}}}
+        '401': {description: No valid access}
+        '403': {description: Family not provisioned, or change not sent by the app}
+        '409': {description: AI is not available or the family has not turned it on}
+components:
+  schemas:
+    Preview:
+      type: object
+      additionalProperties: false
+      required: [items, products, excluded, waiting, fingerprint]
+      properties:
+        items:
+          type: array
+          maxItems: 40
+          items:
+            type: object
+            additionalProperties: false
+            required: [id, text, product_ids]
+            properties:
+              id: {type: string, format: uuid, description: Identifies the doubt inside the app; it would never leave}
+              text: {type: string, maxLength: 120}
+              product_ids: {type: array, maxItems: 8, items: {type: string, format: uuid}}
+        products:
+          type: array
+          description: Each candidate once. Only the name would leave
+          items:
+            type: object
+            additionalProperties: false
+            required: [id, name]
+            properties:
+              id: {type: string, format: uuid}
+              name: {type: string, maxLength: 120}
+        excluded:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [text, reason]
+            properties:
+              text: {type: string}
+              reason: {enum: [private, too_long]}
+        waiting: {type: integer, description: Allowed texts left for another request}
+        fingerprint: {type: string, pattern: '^[0-9a-f]{64}$'}
