@@ -11,10 +11,11 @@ from datetime import datetime, timedelta, timezone
 from sqlalchemy import delete, func, or_, select
 from sqlalchemy.orm import Session
 
-from app.infrastructure.db.orm import AccessSession, Family, FamilyHome, FamilyMember
+from app.infrastructure.db.orm import AccessSession, Family, FamilyHome, FamilyMember, SignupLink
 
 SESSION_DAYS = 180
 UNOPENED_LINK_DAYS = 30
+SIGNUP_LINK_DAYS = 30
 MAX_PEOPLE = 20
 MAX_HOMES = 20
 OPERATOR_NAME = "Administración"
@@ -59,7 +60,7 @@ def member_by_link(session: Session, link_digest: str) -> FamilyMember | None:
 
 
 def operator_member(session: Session, family_id: uuid.UUID, link_digest: str) -> FamilyMember | None:
-    if session.execute(select(Family.id).where(Family.id == family_id).with_for_update()).first() is None:
+    if session.execute(select(Family.id).where(Family.id == family_id).with_for_update(key_share=True)).first() is None:
         return None
     member = session.execute(select(FamilyMember).where(
         FamilyMember.family_id == family_id, FamilyMember.role == "operator")).scalar_one_or_none()
@@ -124,7 +125,9 @@ def administers(session: Session, member: FamilyMember) -> bool:
 
 
 def lock_family(session: Session, family_id: uuid.UUID) -> None:
-    session.execute(select(Family.id).where(Family.id == family_id).with_for_update())
+    """Exclusive among access changes, yet compatible with foreign keys: someone entering holds
+    their own row and may need the family's key, so a full lock here could deadlock with them."""
+    session.execute(select(Family.id).where(Family.id == family_id).with_for_update(key_share=True))
 
 
 def add_member(session: Session, family_id: uuid.UUID, name: str) -> tuple[FamilyMember, str] | None:
@@ -165,17 +168,42 @@ def list_homes(session: Session):
         .order_by(FamilyHome.created_at, Family.id)).all()
 
 
-def add_home(session: Session, operator_family: uuid.UUID, owner: str) -> tuple[uuid.UUID, str] | None:
-    lock_family(session, operator_family)
+def signup_link(session: Session, family_id: uuid.UUID) -> SignupLink | None:
+    return session.scalar(select(SignupLink).where(SignupLink.family_id == family_id, SignupLink.expires_at > _now()))
+
+
+def new_signup_link(session: Session, family_id: uuid.UUID) -> tuple[SignupLink, str]:
+    """Replace the shared link, so the previous one stops registering homes."""
+    lock_family(session, family_id)
+    link = secrets.token_urlsafe(32)
+    row = session.merge(SignupLink(family_id=family_id, link_sha256=digest(link),
+                                   expires_at=_now() + timedelta(days=SIGNUP_LINK_DAYS)))
+    session.flush()
+    return row, link
+
+
+def drop_signup_link(session: Session, family_id: uuid.UUID) -> None:
+    session.execute(delete(SignupLink).where(SignupLink.family_id == family_id))
+
+
+def signup_allowed(session: Session, link_digest: str) -> bool:
+    """Lock the shared link: registrations run one by one and turning it off waits for them."""
+    return session.execute(select(SignupLink.family_id).where(
+        SignupLink.link_sha256 == link_digest, SignupLink.expires_at > _now()).with_for_update()).first() is not None
+
+
+def add_home(session: Session, name: str, owner: str) -> tuple[FamilyMember, str] | None:
+    """The caller holds the shared link lock."""
     if session.scalar(select(func.count()).select_from(FamilyHome)) >= MAX_HOMES:
         return None
-    family = Family(name="")  # Blank until its owner registers the home.
+    family = Family(name=name)
     session.add(family)
     session.flush()
     member, link = add_member(session, family.id, owner)
+    member.link_expires_at = None  # Its owner is already inside; the link is for coming back.
     session.add(FamilyHome(family_id=family.id, owner_id=member.id))
     session.flush()
-    return family.id, link
+    return member, link
 
 
 def home_owner(session: Session, family_id: uuid.UUID) -> FamilyMember | None:
@@ -184,20 +212,6 @@ def home_owner(session: Session, family_id: uuid.UUID) -> FamilyMember | None:
     return session.execute(
         select(FamilyMember).join(FamilyHome, FamilyHome.owner_id == FamilyMember.id)
         .where(FamilyHome.family_id == family_id).with_for_update(of=FamilyMember)).scalar_one_or_none()
-
-
-def awaits_registration(session: Session, member: FamilyMember) -> bool:
-    return session.scalar(select(FamilyHome.family_id).join(Family, Family.id == FamilyHome.family_id).where(
-        FamilyHome.owner_id == member.id, Family.name == "")) is not None
-
-
-def register_home(session: Session, owner: FamilyMember, name: str) -> bool:
-    """The caller holds the family lock. Only the first name counts."""
-    family = session.get(Family, owner.family_id, populate_existing=True)
-    if family.name == "":
-        family.name = name
-        session.flush()
-    return family.name == name
 
 
 def close_home(session: Session, owner: FamilyMember) -> None:

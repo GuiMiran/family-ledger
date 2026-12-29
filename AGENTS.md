@@ -53,5 +53,5 @@ Contrato specs/708-family-homes/spec.md. Tabla family_homes, app/application/fam
 ## Filtro y vista previa de la IA 0.10.0
 Contrato specs/707-ai-preview-filter/spec.md. app/domain/ai_privacy.py, app/application/ai_preview.py, app/api/ai_preview.py y web/src/ai.tsx; pruebas en tests/test_ai_preview.py, tests/test_postgres.py y scripts/verify_access_ui.py. No hay ruta ni botón de envío. Todo envío futuro debe usar solo el resultado de ai_preview.approve, con una reserva de gasto confirmada, y nunca los identificadores de la base de datos. No registrar textos. El filtro no detecta nombres de persona: no afirmar lo contrario. Leer docs/operations/ai-controls.md.
 
-## Alta de la propia casa 0.11.0
-Contrato specs/709-self-registered-homes/spec.md. El operador solo indica la persona; quien abre el enlace pone nombre a su casa (`PUT /api/v1/access/home`, `RegisterHome` en web/src/access.tsx). Una familia con nombre vacío está pendiente de alta. No añadir registro público ni un enlace común a varias familias.
+## Crear mi casa con el enlace de beta 0.12.0
+Contrato specs/710-beta-signup/spec.md, que sustituye el alta de la 709. Un solo enlace del operador (tabla signup_links, `#casa=`) permite crear casas nuevas y no abre ninguna existente; `CreateHome` en web/src/access.tsx y panel Beta en web/src/homes.tsx. No añadir registro sin ese enlace. Ningún nombre lo pone el operador.

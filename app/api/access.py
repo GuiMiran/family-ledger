@@ -5,7 +5,7 @@
 # @spectra OP-011
 # @spectra OP-014
 # @spectra OP-015
-"""Private links exchanged for a revocable device session; no public enrollment."""
+"""Private links exchanged for a revocable device session; enrollment only with the shared link."""
 import hmac
 import math
 import os
@@ -45,9 +45,9 @@ class PersonRequest(BaseModel):
     name: ShortName
 
 
-class HomeRequest(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-    owner: ShortName
+class SignupRequest(InvitationRequest):
+    name: ShortName
+    home: ShortName
 
 
 def moment(seen):
@@ -63,11 +63,7 @@ def person_view(member, devices, admin=False):
 
 def who(session, member):
     view = {"name": member.name, "admin": family_access.administers(session, member)}
-    if member.role == "operator":
-        view["operator"] = True
-    elif family_access.awaits_registration(session, member):
-        view["setup"] = True
-    return view
+    return {**view, "operator": True} if member.role == "operator" else view
 
 
 def set_cookie(response, token):
@@ -89,8 +85,7 @@ def install_access_routes(api, database):
     failures = deque(maxlen=20)
     lock = threading.Lock()
 
-    @api.post("/api/v1/access/exchange")
-    def exchange(body: InvitationRequest, request: Request, response: Response, session=Depends(database)):
+    def check_attempts():
         if not signing:
             raise HTTPException(503, "El acceso por invitación no está configurado.")
         now = time.time()
@@ -99,6 +94,16 @@ def install_access_routes(api, database):
                 failures.popleft()
             if len(failures) >= 20:
                 raise HTTPException(429, "Espera un minuto antes de volver a intentarlo.", headers={"Retry-After": "60"})
+        return now
+
+    def reject(now):
+        with lock:
+            failures.append(now)
+        raise HTTPException(401, REJECTED)
+
+    @api.post("/api/v1/access/exchange")
+    def exchange(body: InvitationRequest, request: Request, response: Response, session=Depends(database)):
+        now = check_attempts()
         link = family_access.digest(body.invitation)
         with session.begin():
             answer = {}
@@ -111,9 +116,7 @@ def install_access_routes(api, database):
                     answer = {"access_token": issue_family_token(api.state.jwt_secret, target, hours=8),
                               "token_type": "bearer", "expires_in": 28800}
             if member is None:
-                with lock:
-                    failures.append(now)
-                raise HTTPException(401, REJECTED)
+                reject(now)
             token = family_access.open_session(session, member, request.cookies.get(SESSION_COOKIE))
             answer["member"] = who(session, member)
         set_cookie(response, token)
@@ -207,32 +210,68 @@ def install_access_routes(api, database):
             raise HTTPException(404, "Esa casa ya no está en la lista.")
         return owner
 
-    @api.put("/api/v1/access/home")
-    def register_home(body: PersonRequest, request: Request, family_id: uuid.UUID = Depends(current_family),
-                      session=Depends(database)):
+    @api.post("/api/v1/access/signup/check", status_code=204)
+    def check_signup(body: InvitationRequest, session=Depends(database)):
+        now = check_attempts()
+        with session.begin():
+            if not family_access.signup_allowed(session, family_access.digest(body.invitation)):
+                reject(now)
+        return Response(status_code=204)
+
+    @api.post("/api/v1/access/signup", status_code=201)
+    def signup(body: SignupRequest, request: Request, response: Response, session=Depends(database)):
+        require_app_request(request)
+        if cookie_member(request) is not None:
+            raise HTTPException(409, "Ya estás dentro de una casa en este dispositivo.")
+        now = check_attempts()
+        with session.begin():
+            if not family_access.signup_allowed(session, family_access.digest(body.invitation)):
+                reject(now)
+            added = family_access.add_home(session, body.home, body.name)
+            if added is None:
+                raise HTTPException(409, "La beta está completa.")
+            token = family_access.open_session(session, added[0], None)
+            answer = {"member": who(session, added[0]), "invitation": added[1]}
+        set_cookie(response, token)
+        return answer
+
+    @api.post("/api/v1/access/home/link")
+    def own_link(request: Request, family_id: uuid.UUID = Depends(current_family), session=Depends(database)):
         found = None if request.headers.get("authorization") else cookie_member(request)
         with session.begin():
             owner = family_access.home_owner(session, family_id)
             if found is None or owner is None or owner.id != found[0].id:
-                raise HTTPException(403, "Solo quien lleva la casa puede darla de alta.")
+                raise HTTPException(403, "Solo quien lleva la casa puede pedir este enlace.")
             # The home may have been closed while waiting for the lock.
             if family_access.find_session(session, request.cookies[SESSION_COOKIE], api.state.operator_link_sha256) is None:
                 raise HTTPException(401, "Tu acceso ya no está activo.")
-            if not family_access.register_home(session, owner, body.name):
-                raise HTTPException(409, "Esta casa ya está dada de alta.")
-            return {"member": who(session, owner)}
+            seen = owner.last_seen_at
+            link = family_access.renew_link(owner)
+            owner.link_expires_at, owner.last_seen_at = None, seen
+            return {"invitation": link}
+
+    def shared_link_view(row):
+        return {"active": row is not None, "expires_at": moment(row.expires_at) if row else None}
+
+    @api.get("/api/v1/access/signup-link")
+    def shared_link(family_id: uuid.UUID = Depends(operator_family), session=Depends(database)):
+        return shared_link_view(family_access.signup_link(session, family_id))
+
+    @api.post("/api/v1/access/signup-link", status_code=201)
+    def new_shared_link(family_id: uuid.UUID = Depends(operator_family), session=Depends(database)):
+        with session.begin():
+            row, link = family_access.new_signup_link(session, family_id)
+            return {**shared_link_view(row), "invitation": link}
+
+    @api.delete("/api/v1/access/signup-link", status_code=204)
+    def drop_shared_link(family_id: uuid.UUID = Depends(operator_family), session=Depends(database)):
+        with session.begin():
+            family_access.drop_signup_link(session, family_id)
+        return Response(status_code=204)
 
     @api.get("/api/v1/access/homes")
     def homes(_: uuid.UUID = Depends(operator_family), session=Depends(database)):
         return {"homes": list(home_view(session, None))}
-
-    @api.post("/api/v1/access/homes", status_code=201)
-    def create_home(body: HomeRequest, family_id: uuid.UUID = Depends(operator_family), session=Depends(database)):
-        with session.begin():
-            added = family_access.add_home(session, family_id, body.owner)
-            if added is None:
-                raise HTTPException(409, "Ya hay 20 casas.")
-            return {"home": next(home_view(session, added[0])), "invitation": added[1]}
 
     @api.post("/api/v1/access/homes/{home_id}/link")
     def new_home_link(home_id: uuid.UUID, _: uuid.UUID = Depends(operator_family), session=Depends(database)):
