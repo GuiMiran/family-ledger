@@ -70,6 +70,16 @@ def owned_reviews(family_id):
             .where(Receipt.family_id == family_id, Receipt.status == "confirmed"))
 
 
+def _proposal(review: NormalizationReview, visible: dict[str, Product]) -> dict | None:
+    """What the AI answered. It is only shown: confirming goes through resolve_review."""
+    stored = review.ai_proposal or {}
+    if "new_name" in stored:
+        return {"kind": "new", "name": stored["new_name"]}
+    if stored.get("product_id") in visible:
+        return {"kind": "product", "product": product_view(visible[stored["product_id"]])}
+    return {"kind": "unknown"} if set(stored) - {"attempts"} else None
+
+
 def list_reviews(session: Session, family_id: uuid.UUID, limit: int, offset: int) -> dict:
     groups: dict[tuple, dict] = {}
     rows = session.execute(
@@ -77,10 +87,12 @@ def list_reviews(session: Session, family_id: uuid.UUID, limit: int, offset: int
         .outerjoin(Supermarket, Supermarket.id == NormalizationReview.supermarket_id)
         .where(NormalizationReview.status == "pending")
         .order_by(NormalizationReview.created_at, NormalizationReview.id))
+    visible = {str(p.id): p for p in session.scalars(visible_products(family_id))}
     for review, line, receipt, store in rows:
         group = groups.setdefault((_text_key(review.alias_text), review.supermarket_id), {
             "id": str(review.id), "text": review.alias_text, "store": store, "unit": line.unit,
-            "occurrences": 0, "last_purchase": None})
+            "occurrences": 0, "last_purchase": None, "proposal": None})
+        group["proposal"] = group["proposal"] or _proposal(review, visible)
         group["occurrences"] += 1
         if receipt.purchase_date and (group["last_purchase"] is None or receipt.purchase_date > group["last_purchase"]):
             group["last_purchase"] = receipt.purchase_date

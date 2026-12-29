@@ -22,3 +22,5 @@
 - US-014 MUST: Como familia quiero ver los textos y nombres de productos exactos que saldrían hacia la IA, y quitar los que quiera, antes de enviar nada. AC-022. Contrato 707.
 
 - US-015 MUST: Como responsable quiero enviar un enlace a quien lleve otra familia, para que dé de alta su propia casa y use la app con sus propios datos. AC-023 y AC-024. Contratos 708 y 709.
+
+- US-016 MUST: Como familia quiero enviar los textos que he revisado y recibir propuestas que puedo aceptar con un toque, para reconocer productos con menos trabajo sin perder la decisión. AC-025. Contrato 710.

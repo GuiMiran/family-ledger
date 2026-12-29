@@ -141,7 +141,7 @@ def test_sends_only_what_the_family_kept(ctx):
     assert fake.sent == [{"lines": [{"line": "L1", "text": "LECHE ENT", "options": ["P1"]}],
                           "products": [{"code": "P1", "name": "Leche entera"}]}]
     assert str(milk) not in json.dumps(fake.sent)
-    # The reservation was already committed, visible from another connection, when the call was made.
+    # The maximum cost was already reserved when the call was made.
     assert [status for status, _ in fake.calls[0]] == ["in_flight"] and fake.calls[0][0][1] > 40_000
 
 
@@ -302,6 +302,16 @@ def test_a_proposed_product_that_is_no_longer_visible_is_not_offered(ctx):
 
 
 # ───────── Money and failures
+
+def test_more_text_than_the_priced_size_is_not_sent(ctx, monkeypatch):
+    app, client, ids = ctx
+    fake = install(app, unknown)
+    doubt(app, ids["a"], "QX UNKNOWN")
+    shown = view(client, ids["a"])
+    monkeypatch.setattr("app.application.ai_budget.MAX_INPUT_TOKENS", 100)
+    assert send(client, ids["a"], shown).status_code == 422
+    assert not fake.sent and spent(app) == 0
+
 
 def test_real_use_replaces_the_reserve(ctx):
     app, client, ids = ctx

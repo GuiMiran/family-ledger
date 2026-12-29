@@ -29,7 +29,7 @@ paths:
         '401': {description: No valid access}
         '403': {description: Family not provisioned, or change not sent by the app}
         '409': {description: AI is off, everything was removed or the preview changed. Nothing was sent}
-        '422': {description: Invalid body}
+        '422': {description: Invalid body, or too much text for one call. Nothing was sent}
         '423': {description: The family already has a call in progress. Nothing was sent}
         '429': {description: The monthly limit does not cover this call. Nothing was sent}
         '502': {description: The call was made and gave no usable answer; it counts as spending}

@@ -63,4 +63,6 @@ Permiso y gasto de la IA 0.7.0: controles previos a conectar Claude. Todavía no
 
 Una casa por familia 0.9.0: quien opera la app envía un enlace a cada familiar y este da de alta su casa, con sus datos y su propia administración (0.11.0). Ver [operación y límites](docs/operations/family-access.md).
 
-Vista previa de la IA 0.10.0: filtro de datos personales y pantalla con los textos exactos que saldrían. Todavía no se envía nada. Ver [operación y límites](docs/operations/ai-controls.md).
+Vista previa de la IA 0.10.0: filtro de datos personales y pantalla con los textos exactos que saldrían. Ver [operación y límites](docs/operations/ai-controls.md).
+
+Propuestas de Claude 0.12.0, apagadas: la familia envía los textos que ha revisado y confirma cada propuesta. Sin una clave propia no se envía ni se gasta nada, y todavía no hay ninguna. Ver [operación y límites](docs/operations/ai-controls.md).

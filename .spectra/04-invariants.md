@@ -15,3 +15,5 @@
 - INV-009 MUST: La suma de gasto y reservas de IA nunca supera un límite al reservar, aunque haya consultas simultáneas. Una familia tiene como máximo una consulta en curso. Los registros de gasto no contienen textos ni respuestas. AC-021.
 
 - INV-010 MUST: Lo aprobado es exactamente lo mostrado menos lo que la familia quita. Cualquier cambio entre la vista y la aprobación la invalida. AC-022.
+
+- INV-011 MUST: Ninguna propuesta de IA cambia líneas, nombres aprendidos, despensa ni precios. Solo la respuesta de una persona de la familia lo hace. AC-025.

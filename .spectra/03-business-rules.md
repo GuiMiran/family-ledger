@@ -1,8 +1,8 @@
 # 03 · Reglas de negocio
 - BR-001 MUST: En el formato Makro observado, los importes de línea son netos: suma de líneas menos descuentos netos debe reconciliarse con total pagado menos IVA. Fuente: parser Makro existente y tickets; no es una afirmación sobre todos los formatos Makro. AC-001.
 - BR-002 MUST: Si falta fecha o total, el parser devuelve el campo pendiente para revisión; no inventa el dato. Fuente: parsers existentes. AC-002.
-- BR-003 MUST: La normalización intenta coincidencia exacta, aproximada, propuesta IA y finalmente revisión. Fuente: servicio de ingesta. AC-003.
-- BR-004 MUST: El aprendizaje de alias aproximado requiere confianza mínima 0,80; las propuestas IA aceptadas requieren 0,85. Fuente: constantes del servicio existente. AC-003.
+- BR-003 MUST: La normalización intenta coincidencia exacta, aproximada y finalmente revisión. Guardar un ticket no usa IA. Fuente: servicio de ingesta. AC-003.
+- BR-004 MUST: El aprendizaje de alias aproximado requiere confianza mínima 0,80. Ninguna propuesta de IA se acepta sola, sea cual sea su confianza. Fuente: constantes del servicio existente y contrato 710. AC-003.
 - BR-005 MUST: Un ejemplo público sintético no acredita una compra guardada en una base de datos operativa ni existencias actualizadas. Las transacciones reales permanecen privadas; AC-005.
 - BR-006 SHOULD: Los tipos y bases fiscales se transcriben del ticket y se conserva el redondeo declarado por grupo. Fuente: contrato genérico de interpretación; AC-005.
 
@@ -30,3 +30,5 @@
 - BR-019 MUST: Solo puede salir hacia la IA el texto de una duda propia, confirmada y sin propuesta, y hasta 8 nombres de productos visibles parecidos. Un texto o nombre con posibles datos personales, o de más de 120 caracteres, se excluye entero. Máximo 40 textos por consulta. AC-022.
 
 - BR-020 MUST: Solo la sesión del operador crea, renueva o cierra casas, hasta 20. Cada casa es una familia nueva y vacía, a la que da nombre una sola vez, al entrar, la persona que la lleva; está administrada por una persona que solo gestiona los accesos de esa casa. El operador ve el nombre de la casa, quién la lleva y su último acceso, nunca compras ni personas invitadas. Cerrar una casa conserva sus datos. AC-023 y AC-024.
+
+- BR-021 MUST: La petición a la IA lleva solo textos aprobados, nombres de candidatos, códigos temporales e instrucciones fijas. Cada línea recibe uno de sus candidatos, un nombre nuevo que pasa el filtro o «no lo sabe»; una respuesta con códigos o nombres no válidos se rechaza entera. Una duda con resultado no se reenvía y cada duda admite 3 envíos sin resultado. AC-025.

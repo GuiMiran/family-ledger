@@ -1,5 +1,6 @@
 """Real app, real browser and a disposable SQLite database: enter, stay, invite, revoke and
-decide about AI and see what would leave. Synthetic data only; the AI provider is an empty object that cannot be called."""
+decide about AI, see what would leave, send it and confirm. Synthetic data only; the AI provider
+is a local double, so nothing reaches Anthropic."""
 import hashlib
 import os
 import re
@@ -34,18 +35,35 @@ with create_session_factory(engine).begin() as session:
     session.add_all([Product(canonical_name='Leche entera'), Product(canonical_name='Pan de molde'),
                      receipt := Receipt(family_id=family, status='confirmed')])
     session.flush()
-    for number, text in enumerate(['LECHE ENT 6X1L', 'PAN MOLDE', 'PARA PERSONA SINTETICA', 'SOCIO SINTETICO 12']):
+    for number, text in enumerate(['LECHE ENT 6X1L', 'PAN MOLDE', 'PARA PERSONA SINTETICA', 'SOCIO SINTETICO 12', 'ZXQ RARO']):
         session.add(line := ReceiptLine(receipt_id=receipt.id, line_number=number, raw_text=text, description=text, line_total=1))
         session.flush()
         session.add(NormalizationReview(receipt_line_id=line.id, alias_text=text))
         session.flush()
+SERVER = '''
+import json, sys
+import uvicorn
+from app.domain.suggestions import Prepared, Reply
+from app.main import create_app
+
+class Double:
+    def prepare(self, model, payload):
+        return Prepared({'payload': payload}, 1000, 1000)
+
+    def send(self, prepared):
+        lines = json.loads(prepared.request['payload'])['lines']
+        assert not any('PERSONA' in line['text'] for line in lines)
+        return Reply({'answers': [{'line': line['line'], 'product': next(iter(line['options']), None), 'new_name': None}
+                                  for line in lines]}, 500, 50)
+
+uvicorn.run(create_app(ai_provider=Double()), port=int(sys.argv[1]), log_level='warning')
+'''
 with socket.socket() as probe:
     probe.bind(('127.0.0.1', 0))
     port = probe.getsockname()[1]
 base = f'http://localhost:{port}'
 server = subprocess.Popen(
-    [sys.executable, '-c', 'import sys, uvicorn; from app.main import create_app; '
-     'uvicorn.run(create_app(ai_provider=object()), port=int(sys.argv[1]), log_level="warning")', str(port)], cwd=ROOT,
+    [sys.executable, '-c', SERVER, str(port)], cwd=ROOT,
     env={**os.environ, 'PRODUCT_AI_ENABLED': '1', 'DATABASE_URL': url, 'JWT_SECRET': secrets.token_hex(32), 'FAMILY_BOOTSTRAP_ID': str(family),
          'FAMILY_INVITE_SHA256': hashlib.sha256(code.encode()).hexdigest(),
          'FAMILY_INVITE_EXPIRES_AT': str(time.time() + 3600)})
@@ -106,28 +124,41 @@ try:
         ai.get_by_role('button', name='Activar para la familia').click()
         expect(ai.get_by_text('Activada para toda la familia.', exact=False)).to_be_visible()
 
-        # See what would leave and take texts and names out; nothing can be sent yet.
+        # See what would leave and take texts and names out.
         admin.get_by_role('button', name='Inicio', exact=True).click()
-        admin.get_by_role('button', name='4 productos por reconocer').click()
+        admin.get_by_role('button', name='5 productos por reconocer').click()
         ask = admin.get_by_label('Pedir ayuda a la IA')
         ask.get_by_role('button', name='Ver qué se enviaría').click()
-        expect(ask.get_by_text('Saldrían 3 textos y 2 nombres.')).to_be_visible()
+        expect(ask.get_by_text('Saldrían 4 textos y 2 nombres.')).to_be_visible()
         expect(ask.get_by_role('checkbox', name='SOCIO SINTETICO 12')).to_have_count(0)
         expect(ask.get_by_text('Puede tener un dato personal.')).to_be_visible()
         ask.get_by_role('checkbox', name='PARA PERSONA SINTETICA').uncheck()
-        expect(ask.get_by_text('Saldrían 2 textos y 2 nombres.')).to_be_visible()
+        expect(ask.get_by_text('Saldrían 3 textos y 2 nombres.')).to_be_visible()
         ask.scroll_into_view_if_needed()
         ask.screenshot(path=str(shots / 'family-access-ai-preview.png'))
         shot(admin, 'ai-preview-page')
         ask.get_by_role('checkbox', name='PAN MOLDE').uncheck()
         expect(ask.get_by_role('checkbox', name='Pan de molde')).to_have_count(0)
         ask.get_by_role('checkbox', name='Leche entera').uncheck()
-        expect(ask.get_by_text('Saldría 1 texto y 0 nombres.')).to_be_visible()
-        expect(ask.get_by_role('button')).to_have_text(['Cerrar'])
+        expect(ask.get_by_text('Saldrían 2 textos y 0 nombres.')).to_be_visible()
+        expect(ask.get_by_role('button')).to_have_text(['Enviar a la IA', 'Cerrar'])
         # Answering by hand makes what was shown out of date.
         admin.get_by_role('button', name='PAN MOLDE').click()
         admin.get_by_role('button', name='Pan de molde', exact=True).click()
         expect(ask.get_by_role('button')).to_have_text(['Ver qué se enviaría'])
+        # Send, read the proposals and confirm one with a tap.
+        ask.get_by_role('button', name='Ver qué se enviaría').click()
+        ask.get_by_role('checkbox', name='PARA PERSONA SINTETICA').uncheck()
+        ask.get_by_role('button', name='Enviar a la IA').click()
+        expect(ask.get_by_text('La IA propone 1 producto. Míralo en la lista y decide tú. No sabe 1 texto.')).to_be_visible()
+        admin.get_by_role('button', name='ZXQ RARO').click()
+        expect(admin.get_by_text('La IA no sabe qué es. Dínoslo tú.')).to_be_visible()
+        admin.get_by_role('button', name='LECHE ENT 6X1L').click()
+        expect(admin.get_by_text('La IA cree que es Leche entera. Puede equivocarse.')).to_be_visible()
+        admin.get_by_role('button', name='LECHE ENT 6X1L').scroll_into_view_if_needed()
+        shot(admin, 'ai-proposal')
+        admin.get_by_role('button', name='Sí, es este').click()
+        expect(admin.get_by_text('«LECHE ENT 6X1L» queda guardado como Leche entera.')).to_be_visible()
 
         mum_phone = phone()
         mum = mum_phone.new_page()
@@ -228,4 +259,4 @@ finally:
     server.wait(10)
     engine.dispose()
     folder.cleanup()
-print('PASS: enter, stay after reload, reuse the link, leave, invite, revoke, separate homes, decide about AI and preview it in a real browser')
+print('PASS: enter, stay after reload, reuse the link, leave, invite, revoke, separate homes, decide about AI, preview, send to a local double and confirm in a real browser')

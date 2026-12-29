@@ -357,7 +357,9 @@ def test_postgres_two_equal_sends_make_one_call(pg_app, monkeypatch):
             return Prepared({}, 1_000, 1_000)
 
         def send(self, prepared):
-            calls.append(1)
+            # Another connection already sees the committed reservation.
+            with app.state.sessions() as other:
+                calls.append(list(other.scalars(select(AICall.status))))
             time.sleep(0.2)
             return Reply({"answers": [{"line": "L1", "product": None, "new_name": "Avena"}]}, 100, 100)
     monkeypatch.setenv("PRODUCT_AI_ENABLED", "1")
@@ -377,7 +379,7 @@ def test_postgres_two_equal_sends_make_one_call(pg_app, monkeypatch):
             codes = list(workers.map(send, [0, 0, 0, 0.05, 0.1, 0.4]))
         assert codes.count(200) == 1 and set(codes) <= {200, 409, 423} and codes[-1] == 409
         proposal = client.get("/api/v1/product-reviews", headers=headers).json()["items"][0]["proposal"]
-    assert calls == [1] and proposal == {"kind": "new", "name": "Avena"}
+    assert calls == [["in_flight"]] and proposal == {"kind": "new", "name": "Avena"}
     with app.state.sessions() as session:
         assert list(session.scalars(select(AICall.status))) == ["settled"]
     app.state.engine.dispose()
