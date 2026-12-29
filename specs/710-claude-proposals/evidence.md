@@ -29,6 +29,10 @@
 
 `test_postgres_closing_a_home_beats_simultaneous_entries_and_invites` falló en una suite completa anterior al cambio de base. Repetida sola con este cambio, falló 3 de 12 veces y después 0 de 12. En la base `4a4242c` no falló en 50 repeticiones. PostgreSQL registra un interbloqueo entre entrar con un enlace y cerrar la casa, en `app/application/family_access.py`, que este cambio no toca; la respuesta es un 503 que se puede reintentar. Lo corrige el PR 19, ya incluido en la base: con ella, la prueba pasó 12 de 12 veces.
 
+## Historial
+
+Main avanzó dos veces durante el trabajo. Tras el PR 19 se repitió el commit de planificación sobre `5b859dc` y se unió encima la rama ya publicada, sin reescribirla; por eso ese commit aparece dos veces. `INV-SDD-001` falló en `6cba7c7` porque GitHub le pasó la base anterior, `b0049d5`. Con `5b859dc` pasa sobre el mismo commit. Se actualizó la base en el pull request; la comprobación no se ha tocado.
+
 ## Límites
 
 - No se conocen el acierto, el coste ni la duración reales. Las pruebas de la petición usan la biblioteca real con un transporte simulado: no demuestran que Anthropic la acepte.
