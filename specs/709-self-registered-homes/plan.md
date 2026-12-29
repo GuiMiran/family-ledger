@@ -8,7 +8,7 @@
 
 ## Archivos
 
-`app/application/family_access.py`, `app/api/access.py`, `web/src/homes.tsx`, `web/src/access.tsx`, `web/src/main.tsx`, `web/public/sw.js`, `tests/test_family_homes.py`, `tests/test_postgres.py`, `scripts/verify_access_ui.py`, `docs/operations/family-access.md`, capas `.spectra/`, versión 0.10.0 y nueva baseline.
+`app/application/family_access.py`, `app/api/access.py`, `web/src/homes.tsx`, `web/src/access.tsx`, `web/src/main.tsx`, `web/public/sw.js`, `tests/test_family_homes.py`, `tests/test_postgres.py`, `scripts/verify_access_ui.py`, `docs/operations/family-access.md`, capas `.spectra/`, versión 0.11.0 (la 0.10.0 la ocupó el PR 15) y nueva baseline.
 
 ## Verificación
 
@@ -16,4 +16,4 @@ pytest con PostgreSQL desechable, compilación web, recorridos de navegador, `QA
 
 ## Vuelta atrás
 
-0.9.0 funciona con los mismos datos; una casa pendiente se vería sin nombre.
+0.10.0 funciona con los mismos datos; una casa pendiente se vería sin nombre.

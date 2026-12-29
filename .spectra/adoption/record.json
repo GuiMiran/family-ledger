@@ -47,7 +47,7 @@
   "baseline": {
     "commit": "4a4242ce4d170dff6c559d35a5432fd7dba3680d",
     "snapshotRef": "docs/brownfield/self-registered-homes-baseline.json",
-    "snapshotSha256": "3cfa075952c4f480ef637494d5d1a6e88b3239d42fe62f4e26e95e6074986f89",
+    "snapshotSha256": "386d6bd2405086231862f792f3f9a0bd988d13df68b06a14a9d87607a25c90de",
     "workingTreeDeltaRef": "specs/709-self-registered-homes/spec.md",
     "limitations": [
       "Historical metadata/report text was privacy-redacted under owner instruction; not original byte-exact evidence.",

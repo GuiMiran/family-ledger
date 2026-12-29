@@ -19,7 +19,7 @@
 
 Las pruebas de la 708 que creaban casas con nombre se adaptaron al contrato nuevo; sus comprobaciones de aislamiento y cierre no cambian.
 
-El plan se escribió como 0.10.0; esa versión la ocupó el PR 15. La base de los cambios es ahora `4a4242c`.
+El plan preveía la 0.10.0; esa versión la ocupó el PR 15 y el plan se corrigió a 0.11.0. La base de los cambios es ahora `4a4242c`.
 
 El check `adoption` falló en main `4a4242c`: `verify_access_ui.py` miraba la dirección justo cuando la página se estaba recargando al tocar un enlace con la app ya abierta. Ahora espera a que el enlace desaparezca de la dirección; la comprobación es la misma.
 
