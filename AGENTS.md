@@ -49,3 +49,6 @@ Contrato specs/706-ai-permission-budget/spec.md. app/application/ai_settings.py,
 
 ## Una casa por familia 0.9.0
 Contrato specs/708-family-homes/spec.md. Tabla family_homes, app/application/family_access.py, app/api/access.py y web/src/homes.tsx; pruebas en tests/test_family_homes.py, tests/test_postgres.py y scripts/verify_access_ui.py. El operador crea casas; quien lleva una administra solo la suya. No mostrar al operador compras ni personas de otras casas. Leer docs/operations/family-access.md.
+
+## Filtro y vista previa de la IA 0.10.0
+Contrato specs/707-ai-preview-filter/spec.md. app/domain/ai_privacy.py, app/application/ai_preview.py, app/api/ai_preview.py y web/src/ai.tsx; pruebas en tests/test_ai_preview.py, tests/test_postgres.py y scripts/verify_access_ui.py. No hay ruta ni botón de envío. Todo envío futuro debe usar solo el resultado de ai_preview.approve, con una reserva de gasto confirmada, y nunca los identificadores de la base de datos. No registrar textos. El filtro no detecta nombres de persona: no afirmar lo contrario. Leer docs/operations/ai-controls.md.

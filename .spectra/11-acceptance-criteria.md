@@ -30,4 +30,6 @@ Los enlaces son declaraciones de trazabilidad. La ejecución y su alcance se reg
 
 - AC-021 · BR-018 INV-009: DADAS familias y pantallas simultáneas, cortes, resultados tardíos y cambio de mes, CUANDO se reserva y liquida, ENTONCES ningún límite se supera y ningún gasto desconocido se pierde. Evidencia: tests/test_ai_budget.py y tests/test_postgres.py. No acredita coste real: no hay proveedor conectado.
 
+- AC-022 · US-014 BR-019 INV-010 OP-013: DADA una familia con la IA activada, CUANDO pide ayuda, ENTONCES ve solo textos permitidos y lo que se queda en casa, y puede quitar textos y nombres; CUANDO algo cambia después, ENTONCES lo aprobado se rechaza. Evidencia: tests/test_ai_preview.py, tests/test_postgres.py y scripts/verify_access_ui.py. No acredita que el filtro detecte todo dato personal ni envío alguno: no hay proveedor.
+
 - AC-023 · US-015 BR-020 OP-014 INV-004: DADA una casa creada por el operador, CUANDO quien la lleva abre su enlace, ENTONCES entra en una familia vacía, invita solo en ella y ninguna casa accede a datos de otra; CUANDO el operador la cierra, ENTONCES se rechazan todos sus enlaces y sesiones, también con entradas simultáneas, y sus datos se conservan. Evidencia: tests/test_family_homes.py, tests/test_postgres.py y scripts/verify_access_ui.py.

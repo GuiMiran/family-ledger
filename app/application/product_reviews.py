@@ -45,7 +45,7 @@ def _text_key(value: str) -> str:
     return value.lower().strip()
 
 
-def _visible_products(family_id):
+def visible_products(family_id):
     return (select(Product).where(or_(Product.family_id.is_(None), Product.family_id == family_id))
             .order_by(Product.canonical_name, Product.id))
 
@@ -53,7 +53,7 @@ def _visible_products(family_id):
 def search_products(session: Session, family_id: uuid.UUID, query: str, limit: int) -> list[dict]:
     words = _search_key(query).split()
     found = []
-    for product in session.scalars(_visible_products(family_id)):
+    for product in session.scalars(visible_products(family_id)):
         name = _search_key(product.canonical_name)
         if all(word in name for word in words):
             found.append(product_view(product))
@@ -62,7 +62,7 @@ def search_products(session: Session, family_id: uuid.UUID, query: str, limit: i
     return found
 
 
-def _owned_reviews(family_id):
+def owned_reviews(family_id):
     # Lines of a pending receipt are replaced on confirmation, so they are not offered.
     return (select(NormalizationReview, ReceiptLine, Receipt)
             .join(ReceiptLine, ReceiptLine.id == NormalizationReview.receipt_line_id)
@@ -73,7 +73,7 @@ def _owned_reviews(family_id):
 def list_reviews(session: Session, family_id: uuid.UUID, limit: int, offset: int) -> dict:
     groups: dict[tuple, dict] = {}
     rows = session.execute(
-        _owned_reviews(family_id).add_columns(Supermarket.name)
+        owned_reviews(family_id).add_columns(Supermarket.name)
         .outerjoin(Supermarket, Supermarket.id == NormalizationReview.supermarket_id)
         .where(NormalizationReview.status == "pending")
         .order_by(NormalizationReview.created_at, NormalizationReview.id))
@@ -90,7 +90,7 @@ def list_reviews(session: Session, family_id: uuid.UUID, limit: int, offset: int
 
 def _existing_name(session, family_id, name):
     key = _name_key(name)
-    return next((p for p in session.scalars(_visible_products(family_id)) if _name_key(p.canonical_name) == key), None)
+    return next((p for p in session.scalars(visible_products(family_id)) if _name_key(p.canonical_name) == key), None)
 
 
 def apply_manual_match(session: Session, line: ReceiptLine, supermarket_id, product_id, family_id) -> None:
@@ -119,12 +119,12 @@ def resolve_review(session: Session, family_id: uuid.UUID, review_id: uuid.UUID,
     """Resolve one doubt and its pending repetitions inside the caller's transaction."""
     # Serialize answers of one household; receipt inserts may still reference the row.
     session.execute(select(Family.id).where(Family.id == family_id).with_for_update(key_share=True))
-    found = session.execute(_owned_reviews(family_id).where(NormalizationReview.id == review_id)).first()
+    found = session.execute(owned_reviews(family_id).where(NormalizationReview.id == review_id)).first()
     if found is None:
         raise ReviewNotFound()
     review, line, _ = found
     if product_id is not None:
-        product = session.scalars(_visible_products(family_id).where(Product.id == product_id)).first()
+        product = session.scalars(visible_products(family_id).where(Product.id == product_id)).first()
         if product is None:
             raise ReviewNotFound()
     else:
@@ -144,7 +144,7 @@ def resolve_review(session: Session, family_id: uuid.UUID, review_id: uuid.UUID,
         product = Product(family_id=family_id, canonical_name=clean_name(new_name), default_unit=new_unit)
         session.add(product)
         session.flush()
-    repeated = [row for row in session.execute(_owned_reviews(family_id).where(
+    repeated = [row for row in session.execute(owned_reviews(family_id).where(
         NormalizationReview.status == "pending", NormalizationReview.supermarket_id == review.supermarket_id
     ).order_by(NormalizationReview.id)) if _text_key(row[0].alias_text) == _text_key(review.alias_text)]
     for pending, pending_line, _ in repeated:

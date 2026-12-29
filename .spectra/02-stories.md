@@ -19,4 +19,6 @@
 
 - US-013 MUST: Como familia quiero decidir si se usa la IA, sabiendo antes qué datos salen, quién los recibe y cuánto se puede gastar, y apagarla cuando quiera. AC-020. Contrato 706.
 
+- US-014 MUST: Como familia quiero ver los textos y nombres de productos exactos que saldrían hacia la IA, y quitar los que quiera, antes de enviar nada. AC-022. Contrato 707.
+
 - US-015 MUST: Como responsable quiero crear la casa de otra familia y enviar un enlace a quien la vaya a llevar, para que cada familia use la app con sus propios datos. AC-023. Contrato 708.
