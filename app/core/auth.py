@@ -1,5 +1,6 @@
 # @spectra BR-007
-"""Expiring family tokens issued offline or through operator-provisioned invitations."""
+# @spectra BR-016
+"""Expiring family tokens and revocable device sessions kept in a private cookie."""
 from datetime import datetime, timedelta, timezone
 import uuid
 
@@ -7,11 +8,13 @@ import jwt
 from fastapi import HTTPException, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from fastapi import Depends
+from app.application import family_access
 from app.core.identity import ALIAS_QUARANTINE_FAMILY_ID
 
 bearer = HTTPBearer(auto_error=False)
 ISSUER = "family-ledger-admin"
 AUDIENCE = "family-ledger"
+SESSION_COOKIE = "__Host-family_session"
 
 
 def issue_family_token(secret: str, family_id: uuid.UUID, hours: int = 8) -> str:
@@ -25,10 +28,28 @@ def issue_family_token(secret: str, family_id: uuid.UUID, hours: int = 8) -> str
                        "exp": now + timedelta(hours=hours)}, secret, algorithm="HS256")
 
 
+def require_app_request(request: Request) -> None:
+    """Another website cannot add this header, so it cannot use the cookie to change data."""
+    if request.method not in {"GET", "HEAD"} and request.headers.get("x-family-ledger") != "app":
+        raise HTTPException(403, "Request not sent by the app")
+
+
+def cookie_member(request: Request):
+    """Return (member, session) for this device, or None."""
+    token = request.cookies.get(SESSION_COOKIE)
+    if not token or request.app.state.sessions is None:
+        return None
+    with request.app.state.sessions() as session:
+        return family_access.find_session(session, token, request.app.state.operator_link_sha256)
+
+
 def current_family(request: Request, credentials: HTTPAuthorizationCredentials | None = Depends(bearer)) -> uuid.UUID:
     secret = request.app.state.jwt_secret
     if not secret or len(secret) < 32:
         raise HTTPException(503, "Family access is not configured")
+    if not credentials and (found := cookie_member(request)):
+        require_app_request(request)
+        return found[0].family_id
     if not credentials:
         raise HTTPException(401, "Bearer token required", headers={"WWW-Authenticate": "Bearer"})
     try:

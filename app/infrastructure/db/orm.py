@@ -297,3 +297,31 @@ class ShoppingAuditRow(TimestampMixin, Base):
     id: Mapped[uuid.UUID] = mapped_column(GUID, primary_key=True, default=uuid.uuid4)
     family_id: Mapped[uuid.UUID] = mapped_column(GUID, ForeignKey("families.id"))
     payload: Mapped[dict] = mapped_column(JSONField)
+
+
+# @spectra BR-016
+class FamilyMember(TimestampMixin, Base):
+    """A person with their own private link. Only its SHA-256 digest is stored."""
+    __tablename__ = "family_members"
+    __table_args__ = (
+        CheckConstraint("role IN ('operator','member')", name="ck_family_member_role"),
+        Index("ix_family_members_family", "family_id"),
+    )
+    id: Mapped[uuid.UUID] = mapped_column(GUID, primary_key=True, default=uuid.uuid4)
+    family_id: Mapped[uuid.UUID] = mapped_column(GUID, ForeignKey("families.id"))
+    name: Mapped[str] = mapped_column(String(60))
+    role: Mapped[str] = mapped_column(String(16), default="member")
+    link_sha256: Mapped[str] = mapped_column(String(64), unique=True)
+    # Null once opened: from then on the link lasts until it is revoked.
+    link_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    last_seen_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class AccessSession(TimestampMixin, Base):
+    """One device of one person. The cookie value itself is never stored."""
+    __tablename__ = "access_sessions"
+    __table_args__ = (Index("ix_access_sessions_member", "member_id"),)
+    id: Mapped[uuid.UUID] = mapped_column(GUID, primary_key=True, default=uuid.uuid4)
+    member_id: Mapped[uuid.UUID] = mapped_column(GUID, ForeignKey("family_members.id"))
+    token_sha256: Mapped[str] = mapped_column(String(64), unique=True)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
