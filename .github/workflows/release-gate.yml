@@ -1,0 +1,87 @@
+name: Release gate
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+env:
+  QA_COMMIT: d3a3dce78667967bbd3b815b6985b35c38291909
+jobs:
+  gate:
+    name: QA gate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: target
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: GuiMiran/family-ledger-qa
+          ref: ${{ env.QA_COMMIT }}
+          path: qa
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r qa/gate/requirements.txt
+      - name: Evaluate this version on Docker and PostgreSQL
+        run: qa/gate/run_stack.sh target results
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: qa-gate-${{ github.run_attempt }}
+          path: results
+          if-no-files-found: error
+
+  integration:
+    name: QA integration
+    if: github.event_name == 'push'
+    needs: gate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      QA_BASE_URL: https://family-ledger-web-integracion.up.railway.app
+      QA_FAMILY_A: 11111111-1111-4111-8111-111111111111
+      QA_JWT_SECRET: ${{ secrets.INTEGRATION_JWT_SECRET }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: target
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: GuiMiran/family-ledger-qa
+          ref: ${{ env.QA_COMMIT }}
+          path: qa
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r qa/gate/requirements.txt
+      - name: Wait until integration serves this commit
+        run: |
+          for _ in $(seq 60); do
+            served=$(curl -fsS --max-time 20 "$QA_BASE_URL/commit.txt" || true)
+            [ "$served" = "$GITHUB_SHA" ] && exit 0
+            sleep 15
+          done
+          echo "::error::Integration serves '${served:0:40}', not $GITHUB_SHA"
+          exit 1
+      - name: Evaluate integration
+        run: |
+          mkdir -p results
+          version=$(python -c 'import tomllib;print(tomllib.load(open("target/pyproject.toml","rb"))["project"]["version"])')
+          python qa/gate/journey.py --base-url "$QA_BASE_URL" --family-a "$QA_FAMILY_A" \
+            --family-b 22222222-2222-4222-8222-222222222222 --version "$version" --target "$GITHUB_SHA" \
+            --scope 'deployed integration' --report results/journey.json
+          QA_SCREENSHOTS=results/screens python qa/gate/browser.py
+          test "$(curl -fsS "$QA_BASE_URL/commit.txt")" = "$GITHUB_SHA"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: qa-integration-${{ github.run_attempt }}
+          path: results
+          if-no-files-found: warn
