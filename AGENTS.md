@@ -46,3 +46,6 @@ Contrato specs/705-family-access/spec.md. Enlaces por persona y sesión en cooki
 
 ## Permiso y gasto de la IA 0.7.0
 Contrato specs/706-ai-permission-budget/spec.md. app/application/ai_settings.py, app/application/ai_budget.py, app/api/ai_settings.py y web/src/ai.tsx; pruebas en tests/test_ai_settings.py, tests/test_ai_budget.py, tests/test_postgres.py y scripts/verify_access_ui.py. No hay proveedor de IA: la app publicada no puede activarla ni gastar. Toda llamada futura debe reservar antes y liquidar después, fuera de una transacción abierta. Si cambian el proveedor o los datos enviados, subir la versión del aviso en servidor y pantalla. Leer docs/operations/ai-controls.md.
+
+## Una casa por familia 0.9.0
+Contrato specs/708-family-homes/spec.md. Tabla family_homes, app/application/family_access.py, app/api/access.py y web/src/homes.tsx; pruebas en tests/test_family_homes.py, tests/test_postgres.py y scripts/verify_access_ui.py. El operador crea casas; quien lleva una administra solo la suya. No mostrar al operador compras ni personas de otras casas. Leer docs/operations/family-access.md.

@@ -18,3 +18,5 @@
 - OP-011 MUST · Gestionar accesos: PRE sesión de administración; POST listar, invitar, renovar enlace o quitar, con efecto inmediato en enlaces y sesiones; ERROR 403 sin administración, 404 si la persona es de otra familia y 409 al superar 20 personas o cambiar el acceso de administración. AC-019.
 
 - OP-012 MUST · Permiso de IA: PRE familia autenticada; POST consulta o cambio del permiso y uso del mes, sin contactar con ningún proveedor; ERROR 403 al activar sin sesión de administración y 409 si la IA no está disponible o el aviso no es el vigente. US-013; AC-020.
+
+- OP-014 MUST · Gestionar casas: PRE sesión del operador; POST crear casa, persona y enlace en una transacción, listar, renovar el enlace de quien la lleva o cerrar todos sus accesos a la vez; ERROR 403 sin sesión del operador, 404 si no es una casa creada así y 409 al superar 20. US-015; AC-023.
