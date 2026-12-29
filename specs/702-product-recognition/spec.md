@@ -1,5 +1,7 @@
 # Especificación: reconocer productos con IA
 
+> **Sustituida en parte**: la revisión manual se construyó en [703](../703-manual-product-review/spec.md) y la fase con IA se redefine en [704](../704-ai-proposal-privacy-budget/spec.md). No programar la IA a partir de este documento.
+
 **Rama**: `claude/project-thread-hu21hm` · **Creada**: 2026-12-29 · **Estado**: borrador, pendiente de revisión del responsable
 **Origen**: Guido pidió que Family Ledger use IA y eligió enviar a Claude «Solo texto de productos», sin fotos.
 **Base**: family-ledger `560d3a2643d4c38d2ec14dac791776fbb02722b0`
