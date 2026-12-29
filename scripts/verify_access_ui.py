@@ -1,4 +1,5 @@
-"""Real app, real browser and a disposable SQLite database: enter, stay, invite and revoke. Synthetic data only."""
+"""Real app, real browser and a disposable SQLite database: enter, stay, invite, revoke and
+decide about AI. Synthetic data only; the AI provider is an empty object that cannot be called."""
 import hashlib
 import os
 import secrets
@@ -33,8 +34,9 @@ with socket.socket() as probe:
     port = probe.getsockname()[1]
 base = f'http://localhost:{port}'
 server = subprocess.Popen(
-    [sys.executable, '-m', 'uvicorn', 'app.main:app', '--port', str(port), '--log-level', 'warning'], cwd=ROOT,
-    env={**os.environ, 'DATABASE_URL': url, 'JWT_SECRET': secrets.token_hex(32), 'FAMILY_BOOTSTRAP_ID': str(family),
+    [sys.executable, '-c', 'import sys, uvicorn; from app.main import create_app; '
+     'uvicorn.run(create_app(ai_provider=object()), port=int(sys.argv[1]), log_level="warning")', str(port)], cwd=ROOT,
+    env={**os.environ, 'PRODUCT_AI_ENABLED': '1', 'DATABASE_URL': url, 'JWT_SECRET': secrets.token_hex(32), 'FAMILY_BOOTSTRAP_ID': str(family),
          'FAMILY_INVITE_SHA256': hashlib.sha256(code.encode()).hexdigest(),
          'FAMILY_INVITE_EXPIRES_AT': str(time.time() + 3600)})
 home = 'Tu casa, en orden.'
@@ -84,6 +86,15 @@ try:
         expect(admin.get_by_text('Todavía no ha entrado')).to_be_visible()
         shot(admin, 'invite')
 
+        ai = admin.get_by_label('Ayuda de la IA')
+        expect(ai.get_by_text('Apagada. No sale ningún dato de vuestra casa.')).to_be_visible()
+        ai.get_by_role('button', name='Leer antes de activar').click()
+        expect(ai.get_by_text('Anthropic, la empresa de Claude', exact=False)).to_be_visible()
+        ai.scroll_into_view_if_needed()
+        shot(admin, 'ai-notice')
+        ai.get_by_role('button', name='Activar para la familia').click()
+        expect(ai.get_by_text('Activada para toda la familia.', exact=False)).to_be_visible()
+
         mum_phone = phone()
         mum = mum_phone.new_page()
         mum.goto(link)
@@ -105,6 +116,10 @@ try:
         mum.get_by_role('button', name='Perfil de mi familia').click()
         expect(mum.get_by_role('heading', name='Hola, Mamá')).to_be_visible()
         expect(mum.get_by_label('Nombre de la persona')).to_have_count(0)
+        mum_ai = mum.get_by_label('Ayuda de la IA')
+        mum_ai.get_by_role('button', name='Apagar la IA').click()
+        expect(mum_ai.get_by_text('Solo puede activarla quien administra los accesos.')).to_be_visible()
+        expect(mum_ai.get_by_role('button')).to_have_count(0)
         mum.get_by_role('button', name='Salir en este dispositivo').click()
         mum.get_by_role('button', name='Sí, salir').click()
         expect(mum.get_by_text('Has salido de este dispositivo.', exact=False)).to_be_visible()
@@ -135,4 +150,4 @@ finally:
     server.wait(10)
     engine.dispose()
     folder.cleanup()
-print('PASS: enter, stay after reload, reuse the link, leave, invite and revoke in a real browser')
+print('PASS: enter, stay after reload, reuse the link, leave, invite, revoke and decide about AI in a real browser')

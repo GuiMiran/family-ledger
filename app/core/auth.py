@@ -43,6 +43,12 @@ def cookie_member(request: Request):
         return family_access.find_session(session, token, request.app.state.operator_link_sha256)
 
 
+def is_admin_session(request: Request) -> bool:
+    """Only the operator's device session administers; a Bearer token never does."""
+    found = None if request.headers.get("authorization") else cookie_member(request)
+    return found is not None and found[0].role == "operator"
+
+
 def current_family(request: Request, credentials: HTTPAuthorizationCredentials | None = Depends(bearer)) -> uuid.UUID:
     secret = request.app.state.jwt_secret
     if not secret or len(secret) < 32:

@@ -31,6 +31,7 @@ def route_handler(route):
  elif path.startswith('inventory?'):data={'projection':'confirmed_purchases_not_consumption_balance','items':[]}
  elif path=='analytics':data={'confirmed_count':0,'confirmed_total':'0.00','pending_count':len(saves)>1}
  elif path=='dashboard':data={'confirmed_count':0,'confirmed_total':'0.00','pending_count':0,'monthly':[],'by_supermarket':[],'confirmed_discounts':None,'savings':None,'waste':None}
+ elif path=='ai/settings':data={'available':False,'enabled':False,'can_enable':False,'notice_version':1,'used_usd':'0.00','limit_usd':None}
  elif path.startswith('product-reviews?'):data={'total':len(doubts),'items':list(doubts)}
  elif path.startswith('products?'):
   term=parse_qs(urlsplit(req.url).query).get('q',[''])[0].lower()
@@ -93,6 +94,7 @@ with sync_playwright() as p:
  assert page.get_by_label('Mercadona',exact=True).is_checked() is False
  page.get_by_role('button',name='Guardar preferencias').click()
  expect(page.get_by_role('status').filter(has_text='Preferencias guardadas.')).to_be_visible()
+ expect(page.get_by_text('Ayuda de la IA')).to_have_count(0)
  assert profile['postal_code'] is None and profile['basket']==[] and profile['preferred_stores']==[]
  page.get_by_label('Añadir un producto a tu cesta').select_option('eggs_m')
  page.get_by_role('button',name='Añadir producto +').click()

@@ -16,7 +16,7 @@ from datetime import timezone
 from fastapi import Depends, HTTPException, Request, Response
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 from app.application import family_access
-from app.core.auth import SESSION_COOKIE, cookie_member, current_family, issue_family_token, require_app_request
+from app.core.auth import SESSION_COOKIE, cookie_member, current_family, is_admin_session, issue_family_token, require_app_request
 from app.core.identity import ALIAS_QUARANTINE_FAMILY_ID
 
 REJECTED = "La invitación no es válida o ha caducado."
@@ -127,8 +127,7 @@ def install_access_routes(api, database):
         return response
 
     def admin_family(request: Request, family_id: uuid.UUID = Depends(current_family)) -> uuid.UUID:
-        found = None if request.headers.get("authorization") else cookie_member(request)
-        if found is None or found[0].role != "operator":
+        if not is_admin_session(request):
             raise HTTPException(403, "Solo quien administra puede gestionar los accesos.")
         return family_id
 

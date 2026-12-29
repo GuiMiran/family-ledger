@@ -4,6 +4,7 @@ import './style.css';
 import {Icon,BottomNav,Home,Pantry,Capture,Menus,Savings,type View,type Receipt,type Purchase,type Analytics,type Api} from './mobile';
 import {Review,type Doubt} from './review';
 import {Access,Welcome,type Member} from './access';
+import {AiPermission} from './ai';
 
 // Consume the link before rendering or making requests. The session lives in an HttpOnly cookie
 // that this code cannot read; an operator token stays in memory only.
@@ -19,6 +20,7 @@ const request:Api=async(path,method='GET',body,extraHeaders={})=>{
  if(!response.ok){
   if(response.status===401||response.status===403){window.dispatchEvent(new Event('family-session-expired'));throw new Error('Tu acceso ya no está activo.');}
   if(path.startsWith('access/'))throw new Error(response.status===404?'Esa persona ya no está en la lista.':response.status===409?'Ya hay 20 personas. Quita una para invitar a otra.':'No se ha podido completar. Puedes reintentar.');
+  if(path==='ai/settings')throw new Error(response.status===409?'El aviso ha cambiado o la IA no está disponible. Actualiza la app.':'No se ha podido guardar. Puedes reintentar.');
   if(path==='receipts/extract')throw new Error(response.status===413?'La foto supera el tamaño permitido. Haz otra con menor resolución.':response.status===415?'Usa una foto JPEG, PNG o WebP.':response.status===422?'No hemos podido leer el ticket con fiabilidad. Haz otra foto completa y bien iluminada.':'La lectura del ticket no está disponible ahora. Reintenta con la misma foto más tarde.');
   if(path.startsWith('product-reviews/'))throw new Error(response.status===409?'Este producto ya se guardó con otra respuesta. Actualiza los datos para ver la lista al día.':response.status===404?'Este producto ya no está disponible. Actualiza los datos y vuelve a elegir.':response.status===422?'Revisa el nombre del producto.':'No se ha podido guardar. Puedes reintentar sin volver a escribir.');
   throw new Error(response.status===422?'Revisa los campos y los importes: no hemos podido validar estos datos.':response.status===409?'El envío ya existe con otro contenido. Conserva este borrador y revisa el resultado antes de repetir.':'No hemos podido completar la consulta. Puedes reintentar sin perder este borrador.');
@@ -186,6 +188,7 @@ function App(){
  {view==='menus'&&<Menus/>}
  {view==='savings'&&<><Savings analytics={dashboard||analytics}/>{dashboard&&dashboard.monthly.some(m=>m.count>0)&&<section className="real-history"><div className="section-heading"><h2>Tus registros por mes</h2><span className="subtle">Solo tickets confirmados</span></div><p>No representa todos tus gastos. Los meses sin tickets guardados no prueban gasto cero.</p><div className="monthly-chart">{dashboard.monthly.map(month=><div key={month.period}><strong>{month.count>0?euro(month.total):'Sin tickets'}</strong><span className={'month-bar '+(month.count?'':'no-records')} style={{height:month.count?Math.max(8,Number(month.total)/Math.max(1,...dashboard.monthly.map(m=>Number(m.total)))*130)+'px':'3px'}}/><small>{new Intl.DateTimeFormat('es-ES',{month:'short',timeZone:'UTC'}).format(new Date(month.period+'-15T12:00:00Z'))}</small></div>)}</div></section>}</>}
  {view==='profile'&&member&&<Access member={member} api={request} onLeave={()=>{member=null;setLeft(true);setExpired(true);}}/>}
+ {view==='profile'&&member&&<AiPermission api={request}/>}
  </main><div hidden={view!=='compare'&&view!=='profile'}><ShoppingView mode={view==='profile'?'profile':'compare'} onProfile={setProfile} onNavigate={navigate}/></div><BottomNav view={view} onChange={navigate}/></div>;
 }
 

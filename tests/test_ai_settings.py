@@ -2,6 +2,7 @@
 import hashlib
 import time
 import uuid
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
@@ -169,3 +170,8 @@ def test_existing_database_gains_the_tables_and_keeps_its_data(tmp_path):
         assert connection.scalar(select(Family.name)) == 'Kept'
         assert connection.execute(select(AISettings.family_id)).all() == []
     engine.dispose()
+
+
+def test_screen_shows_the_same_notice_version_as_the_server():
+    source = (Path(__file__).parents[1] / 'web/src/ai.tsx').read_text()
+    assert f'const NOTICE={ai_settings.NOTICE_VERSION};' in source
