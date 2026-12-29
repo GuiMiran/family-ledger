@@ -18,3 +18,5 @@
 - BR-013 MUST: El OCR local valida imagen, tamaño, resolución, concurrencia y tiempo; no conserva el original ni consulta un proveedor externo. Una lectura no usable pide repetir la foto; no inventa líneas ni pide rehacer todo el ticket. AC-016.
 
 - BR-014 MUST: Invitación operativa de alta entropía, hash y caducidad configurados; intercambio privado POST por JWT acotado a la familia preexistente. Sin registro público ni familia elegida por el cliente. AC-017.
+
+- BR-015 MUST: La respuesta manual de una familia vale para ese texto y esa tienda, sustituye a cualquier suposición anterior y solo afecta a sus compras confirmadas. Un nombre aprendido sin tienda identificada no se aplica a tiendas identificadas. Makro, Lidl y Mercadona se registran al guardar su primer ticket. AC-018.

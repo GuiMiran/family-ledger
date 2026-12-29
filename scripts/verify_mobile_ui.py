@@ -1,13 +1,15 @@
 """Synthetic browser interaction evidence only; no live household or OCR claim."""
 import json, base64, mimetypes, os, shutil
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 from playwright.sync_api import sync_playwright, expect
 profile={'family_name':None,'postal_code':None,'preferred_stores':[],'basket':[],'club_memberships':[],'coupons_enabled':False,'max_age_hours':24,'max_budget':None}
 parsed={'supermarket_key':'generic','purchase_date':None,'total_amount':None,'total_vat':None,'total_discounts':'0','discount_lines_total':'0','lines':[{'line_number':1,'raw_text':'SYNTHETIC 2.50','description':'Producto sintético de prueba','quantity':'1','unit':'unit','unit_price':'2.50','line_total':'2.50','discount_amount':'0','confidence':0.8}], 'pending_fields':[{'field_path':'purchase_date','confidence':0},{'field_path':'total_amount','confidence':0},{'field_path':'lines[0].unit_price','confidence':0.4}], 'overall_confidence':0.5}
 Path(os.environ.get('UI_SCREENSHOT_DIR','/tmp')).mkdir(parents=True,exist_ok=True)
-calls=[]; saves=[]
+calls=[]; saves=[]; answers=[]
+doubts=[{'id':'synthetic-doubt-1','text':'SYNTHETIC QX 5KG','store':'Tienda sintética','unit':'kg','occurrences':2,'last_purchase':'2025-02-03'},{'id':'synthetic-doubt-2','text':'SYNTHETIC ZW','store':None,'unit':'unit','occurrences':1,'last_purchase':None}]
+products=[{'id':'synthetic-product','name':'Pasta sintética','unit':'kg'}]
 def route_handler(route):
  req=route.request;path=req.url.split('/api/v1/')[1];calls.append(path)
  if path=='access/exchange':
@@ -23,6 +25,15 @@ def route_handler(route):
  elif path.startswith('inventory?'):data={'projection':'confirmed_purchases_not_consumption_balance','items':[]}
  elif path=='analytics':data={'confirmed_count':0,'confirmed_total':'0.00','pending_count':len(saves)>1}
  elif path=='dashboard':data={'confirmed_count':0,'confirmed_total':'0.00','pending_count':0,'monthly':[],'by_supermarket':[],'confirmed_discounts':None,'savings':None,'waste':None}
+ elif path.startswith('product-reviews?'):data={'total':len(doubts),'items':list(doubts)}
+ elif path.startswith('products?'):
+  term=parse_qs(urlsplit(req.url).query).get('q',[''])[0].lower()
+  data={'items':[x for x in products if term in x['name'].lower()]}
+ elif path.startswith('product-reviews/'):
+  answers.append((path,req.post_data_json))
+  if len(answers)==1:return route.fulfill(status=503,json={'detail':'Synthetic temporary failure'})
+  doubts[:]=[x for x in doubts if x['id'] not in path]
+  data={'product':{'id':'x','name':(req.post_data_json.get('new_product') or products[0])['name'],'unit':'kg'},'resolved':1}
  elif path=='receipts/extract':
   assert 'multipart/form-data' in req.headers['content-type']
   data={'parsed_receipt':parsed,'ocr':{'provider':'tesseract','confidence':None},'warnings':[]}
@@ -47,6 +58,28 @@ with sync_playwright() as p:
  assert '#' not in page.url
  assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
  page.screenshot(path=str(Path(os.environ.get('UI_SCREENSHOT_DIR','/tmp'))/'family-ui-home-mobile.png'),full_page=True)
+ # Manual product review: choose one, retry after a failure, create another.
+ page.get_by_role('button',name='2 productos por reconocer').click()
+ page.get_by_role('button',name='SYNTHETIC QX 5KG').click()
+ page.get_by_label('Busca o escribe el producto').fill('pasta')
+ option=page.get_by_role('button',name='Pasta sintética',exact=True)
+ expect(option).to_be_visible()
+ assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+ page.screenshot(path=str(Path(os.environ.get('UI_SCREENSHOT_DIR','/tmp'))/'family-ui-review-mobile.png'),full_page=True)
+ option.click()
+ expect(page.get_by_role('alert')).to_contain_text('Puedes reintentar')
+ expect(page.get_by_label('Busca o escribe el producto')).to_have_value('pasta')
+ option.click()
+ expect(page.get_by_role('status')).to_contain_text('queda guardado como Pasta sintética')
+ page.get_by_role('button',name='SYNTHETIC ZW').click()
+ page.get_by_label('Busca o escribe el producto').fill('Avena sintética')
+ page.get_by_label('Se compara por').select_option('kg')
+ page.get_by_role('button',name='Crear producto').click()
+ expect(page.get_by_role('heading',name='Todo reconocido')).to_be_visible()
+ assert answers==[('product-reviews/synthetic-doubt-1/resolve',{'product_id':'synthetic-product'})]*2+[('product-reviews/synthetic-doubt-2/resolve',{'new_product':{'name':'Avena sintética','unit':'kg'}})]
+ page.get_by_role('button',name='Inicio',exact=True).click()
+ expect(page.get_by_text('por reconocer')).to_have_count(0)
+ calls.clear()
  page.get_by_role('button',name='Perfil de mi familia',exact=True).click()
  expect(page.get_by_label('Código postal',exact=True)).to_have_value('')
  assert page.get_by_role('button',name='Guardar preferencias').is_enabled()
@@ -73,7 +106,7 @@ with sync_playwright() as p:
  assert len(saves)==2 and saves[0]==saves[1]
  assert saves[0][1]['pending_fields']==[{'field_path':'lines[0].unit_price','confidence':0.4}]
  assert saves[0][1]['purchase_date']=='2025-02-03' and saves[0][1]['total_amount']=='2.50'
- assert calls.count('analytics')==2 and calls.count('inventory?limit=100')==2
+ assert calls.count('analytics')==1 and calls.count('inventory?limit=100')==1
  page.get_by_role('button',name='Despensa',exact=True).click()
  expect(page.get_by_text('Según compras confirmadas; consumo pendiente',exact=True)).to_be_visible()
  page.get_by_role('button',name='Menús',exact=True).click()

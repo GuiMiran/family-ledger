@@ -6,10 +6,10 @@
   "project": {
     "name": "Family Ledger",
     "repository": "https://github.com/GuiMiran/family-ledger",
-    "version": "0.4.1"
+    "version": "0.5.0"
   },
   "scope": {
-    "objective": "Recover private family access through an operator-provisioned expiring invitation link.",
+    "objective": "Let a family resolve unrecognized receipt products by hand, without AI, and remember the answer per store.",
     "behaviors": [
       "Load the authenticated family profile or an empty onboarding state.",
       "Configure name, postcode, selected stores and basket for that family.",
@@ -17,7 +17,8 @@
       "Keep real household data outside Git and publish only explicit synthetic examples.",
       "Navigate five mobile views with truthful empty states.",
       "Extract a photo without database writes, then explicitly review and save using idempotency.",
-      "Summarize confirmed stored receipts without claiming measured savings or physical stock."
+      "Summarize confirmed stored receipts without claiming measured savings or physical stock.",
+      "List unrecognized lines of confirmed receipts and resolve them once per family, store and printed text."
     ],
     "exclusions": [
       "Reconstrucción aislada NOT_TESTED; sin nivel organizativo G1–G5",
@@ -29,20 +30,20 @@
     "owner": "GuiMiran"
   },
   "authorization": {
-    "source": "Owner cannot enter and requests a working private link; recover access without changing existing family data.",
+    "source": "Project coordinator asked for a reviewable pull request; the owner merged the 702 specification (PR 9) but has not expressly approved this code.",
     "allowedActions": [
       "Implementación en rama y PR revisable",
       "Pruebas sintéticas y consulta de escaparates públicos",
       "Documentación y trazabilidad",
       "Trabajo delegado autorizado previamente"
     ],
-    "executionPolicy": "Test and review access patch before merging and deploying the access recovery; no private data publication, signing-key rotation or purchase import."
+    "executionPolicy": "Reviewable pull request only; merge and deployment belong to the owner. No private data, external calls or database migration."
   },
   "baseline": {
-    "commit": "b1ec992d8c5efd42d393f81a87ea4fdf4de62ce1",
-    "snapshotRef": "docs/brownfield/access-baseline.json",
-    "snapshotSha256": "0d6efe3badc8bc8cbae0d52849816a80fd43ab527eef0d3a4bdc7fdacccc0ec7",
-    "workingTreeDeltaRef": "docs/changes/2026-11-09-private-access.md",
+    "commit": "36c0ce5595ecfd01b290545a349e1de017f1dc4d",
+    "snapshotRef": "docs/brownfield/manual-review-baseline.json",
+    "snapshotSha256": "4ecaf78ef7e2a06ee65f79316d4580806b623ead0dc2dc9e35c6600e695b4753",
+    "workingTreeDeltaRef": "specs/703-manual-product-review/spec.md",
     "limitations": [
       "Historical metadata/report text was privacy-redacted under owner instruction; not original byte-exact evidence.",
       "This patch does not remove data from old Git commits or archived copies."
@@ -232,7 +233,7 @@
   "review": {
     "reviewer": null,
     "reviewedRevision": null,
-    "scope": "Private access recovery patch; CI and operational qualification required.",
+    "scope": "Manual product review 0.5.0; pending owner and independent review.",
     "decision": "pending_owner_review",
     "recordRef": null
   }

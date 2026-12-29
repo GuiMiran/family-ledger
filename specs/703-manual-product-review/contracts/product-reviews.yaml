@@ -1,0 +1,94 @@
+openapi: 3.1.0
+info: {title: Family Ledger · revisión manual de productos, version: 0.5.0}
+security: [{bearerAuth: []}]
+paths:
+  /api/v1/product-reviews:
+    get:
+      parameters:
+        - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 100, default: 50}}
+        - {name: offset, in: query, schema: {type: integer, minimum: 0, default: 0}}
+      responses:
+        '200':
+          description: Dudas de tickets confirmados propios, agrupadas por texto y tienda
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [total, items]
+                properties:
+                  total: {type: integer, description: Número de grupos}
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, text, store, unit, occurrences, last_purchase]
+                      properties:
+                        id: {type: string, format: uuid, description: Revisión que representa al grupo}
+                        text: {type: string}
+                        store: {type: [string, 'null']}
+                        unit: {type: string, enum: [unit, kg, l]}
+                        occurrences: {type: integer, minimum: 1}
+                        last_purchase: {type: [string, 'null'], format: date}
+        '401': {description: Sin token válido}
+        '403': {description: Familia no provisionada}
+  /api/v1/products:
+    get:
+      parameters:
+        - {name: q, in: query, schema: {type: string, maxLength: 200, default: ''}}
+        - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 50, default: 20}}
+      responses:
+        '200':
+          description: Productos compartidos o propios
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: {type: array, items: {$ref: '#/components/schemas/Product'}}
+  /api/v1/product-reviews/{id}/resolve:
+    post:
+      parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              description: Exactamente uno de los dos campos
+              oneOf:
+                - {type: object, additionalProperties: false, required: [product_id], properties: {product_id: {type: string, format: uuid}}}
+                - type: object
+                  additionalProperties: false
+                  required: [new_product]
+                  properties:
+                    new_product:
+                      type: object
+                      additionalProperties: false
+                      required: [name, unit]
+                      properties:
+                        name: {type: string, minLength: 1, maxLength: 200}
+                        unit: {type: string, enum: [unit, kg, l]}
+      responses:
+        '200':
+          description: Resuelto, o la misma respuesta repetida
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [product, resolved]
+                properties:
+                  product: {$ref: '#/components/schemas/Product'}
+                  resolved: {type: integer, description: Apariciones resueltas ahora; 0 al repetir}
+        '404': {description: Duda o producto inexistente o ajeno}
+        '409': {description: Ya resuelta con otro producto}
+        '422': {description: Petición no válida}
+components:
+  securitySchemes: {bearerAuth: {type: http, scheme: bearer, bearerFormat: JWT}}
+  schemas:
+    Product:
+      type: object
+      required: [id, name, unit]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        unit: {type: string, enum: [unit, kg, l]}

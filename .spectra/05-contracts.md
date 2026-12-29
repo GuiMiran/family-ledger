@@ -11,3 +11,5 @@
 - OP-007 MUST · Extraer foto: PRE familia autenticada/provisionada e imagen JPEG/PNG/WebP válida; POST borrador o error sanitizado con petición de nueva captura; sin escritura en BD. AC-016.
 
 - OP-008 MUST · Abrir invitación: PRE secreto válido vigente y familia provisionada; POST JWT de ocho horas, sin escrituras ni conservación en navegador; ERROR rechazo uniforme, límite local de intentos y fallo cerrado sin configuración. AC-017.
+
+- OP-009 MUST · Resolver producto: PRE familia autenticada, duda propia pendiente de un ticket confirmado y producto visible o nombre nuevo; POST línea, nombre aprendido, despensa, historial y dudas repetidas cambian en una transacción; repetir la misma respuesta no duplica; ERROR 404 si es ajena o inexistente y 409 si ya se respondió otra cosa. US-011; AC-018.

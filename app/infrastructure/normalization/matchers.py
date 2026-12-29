@@ -11,7 +11,7 @@ import unicodedata
 import uuid
 from difflib import SequenceMatcher
 
-from sqlalchemy import func, or_, select
+from sqlalchemy import and_, func, or_, select
 from sqlalchemy.orm import Session
 
 from app.domain.normalization.pipeline import (
@@ -43,14 +43,16 @@ def _visible_aliases(supermarket_id, family_id):
     """Both an alias and its product must be shared or owned by this family.
 
     Omitting the family deliberately grants only shared-catalog visibility.
-    An alias from another market is not a candidate for either matcher.
+    An alias from another market is not a candidate for either matcher. A family
+    alias learned without a market only serves receipts without a market; only
+    deliberately shared aliases apply to every chain.
     """
     return (
         select(ProductAlias, Product)
         .join(Product, Product.id == ProductAlias.product_id)
         .where(
             or_(ProductAlias.supermarket_id == supermarket_id,
-                ProductAlias.supermarket_id.is_(None)),
+                and_(ProductAlias.supermarket_id.is_(None), ProductAlias.family_id.is_(None))),
             or_(Product.family_id.is_(None), Product.family_id == family_id),
             or_(ProductAlias.family_id.is_(None), ProductAlias.family_id == family_id),
         )
@@ -75,7 +77,10 @@ class ExactMatcher(ProductMatcher):
         rows = self.session.execute(stmt).all()
         if not rows:
             return None
-        best, _ = min(rows, key=lambda row: _precedence(*row))
+        # For the same text, an explicit family answer beats any guess that a
+        # concurrent receipt may have learned, whoever owns the product.
+        best, _ = min(rows, key=lambda row: (
+            not (row[0].family_id is not None and row[0].match_type == "manual"), *_precedence(*row)))
         return MatchResult(
             product_id=best.product_id,
             match_type="exact",
