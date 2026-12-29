@@ -39,7 +39,7 @@ def test_new_home_starts_empty_and_data_never_crosses(home):  # noqa: F811
     row, code = create(admin, '  Casa de   prueba ', 'Hermano')
     assert row['name'] == 'Casa de prueba' and row['owner'] == 'Hermano' and row['last_seen_at'] is None
     brother, answer = enter(api, code)
-    assert answer.json()['member'] == {'name': 'Hermano', 'admin': True, 'operator': False}
+    assert answer.json()['member'] == {'name': 'Hermano', 'admin': True}
     assert brother.get('/api/v1/receipts').json() == [] and brother.get('/api/v1/inventory').json()['items'] == []
     assert brother.get('/api/v1/shopping/profile').json()['family_name'] == 'Casa de prueba'
     assert brother.get(f'/api/v1/receipts/{mine}').status_code == 404
@@ -56,7 +56,7 @@ def test_owner_invites_only_into_their_home(home):  # noqa: F811
     brother, _ = enter(api, code)
     person, link = invite(brother, 'Cuñada sintética')
     partner, answer = enter(api, link)
-    assert answer.json()['member'] == {'name': 'Cuñada sintética', 'admin': False, 'operator': False}
+    assert answer.json()['member'] == {'name': 'Cuñada sintética', 'admin': False}
     buy(brother, 'SHARED AT HOME')
     assert len(partner.get('/api/v1/receipts').json()) == 1
     people = brother.get('/api/v1/access/members').json()['members']
