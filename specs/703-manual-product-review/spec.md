@@ -30,7 +30,10 @@ Como familia quiero decir qué producto es una línea desconocida para no volver
 - Dos familias: líneas y productos ajenos responden «no encontrado» y no se modifican.
 - Ticket pendiente: sus líneas no se muestran ni se resuelven, porque confirmarlo las sustituye.
 - Sin precio por unidad: se aprende el nombre y no se crea precio.
-- Tienda sin identificar: se agrupa y se aprende sin tienda.
+- Tienda sin identificar: se agrupa y se aprende sin tienda, y ese nombre nunca se aplica a una tienda identificada.
+- Primer ticket de Makro, Lidl o Mercadona: se registra la cadena, porque hoy nada la crea y todas las tiendas se mezclarían.
+- Mismo texto con otras mayúsculas: es la misma duda.
+- Un ticket simultáneo aprende otra suposición para ese texto: prevalece la respuesta de la familia.
 - Dos respuestas simultáneas distintas: gana una y la otra recibe conflicto.
 
 ## Requisitos
@@ -42,6 +45,8 @@ Como familia quiero decir qué producto es una línea desconocida para no volver
 - **FR-005** Una petición indica un producto existente o uno nuevo, nunca ambos.
 - **FR-006** La app muestra cuántas dudas hay, permite resolverlas en el móvil y conserva lo escrito si falla la red.
 - **FR-007** No se llama a ningún servicio externo.
+
+- **FR-008** Una respuesta vale solo para su tienda. Las cadenas con lector propio se registran al guardar su primer ticket.
 
 ## Criterios de éxito
 

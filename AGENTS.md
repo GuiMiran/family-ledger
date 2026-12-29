@@ -37,3 +37,6 @@ Contrato: docs/changes/2026-11-09-mobile-family-app.md. Pantallas en web/src/mob
 
 ## Recuperación de acceso 0.4.1
 Contrato docs/changes/2026-11-09-private-access.md: invitación privada configurada por operador, hash y vencimiento en entorno, intercambio POST antes de renderizar la familia. No guardar secretos en Git ni aceptar family_id del cliente. app/api/access.py; tests/test_access.py; segundo recorrido de scripts/verify_mobile_ui.py con UI_TEST_PRIVATE_INVITE=1. No afirmar cuentas persistentes ni invitaciones de un solo uso.
+
+## Productos por reconocer 0.5.0
+Contrato specs/703-manual-product-review/spec.md. Resolución manual, sin IA ni llamadas externas: app/api/product_reviews.py, app/application/product_reviews.py y web/src/review.tsx; pruebas en tests/test_product_reviews.py y tests/test_postgres.py. Solo tickets confirmados de la familia del token. Un nombre aprendido sin tienda no se aplica a tiendas identificadas. No afirmar que se puede deshacer una respuesta. Leer docs/operations/product-reviews.md.

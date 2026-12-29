@@ -14,7 +14,9 @@ def require(condition, message):
         raise SystemExit(message)
 
 
-baseline_path = ROOT / 'docs/brownfield/access-baseline.json'
+baseline_path = ROOT / 'docs/brownfield/manual-review-baseline.json'
+if not baseline_path.is_file():
+    baseline_path = ROOT / 'docs/brownfield/access-baseline.json'
 if not baseline_path.is_file():
     baseline_path = ROOT / 'docs/brownfield/mobile-baseline.json'
 if not baseline_path.is_file():

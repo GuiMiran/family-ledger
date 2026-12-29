@@ -12,3 +12,5 @@
 
 - US-009 MUST: Como familia quiero navegar Inicio, Despensa, Captura, Menús y Ahorro, con el comparador integrado y datos privados reales o estados vacíos honestos. AC-015.
 - US-010 MUST: Como familia quiero obtener un borrador desde una foto y revisar solo campos ambiguos antes de guardar una compra. AC-016.
+
+- US-011 MUST: Como familia quiero decir qué producto es una línea que la app no reconoce para no volver a responderlo en esa tienda. AC-018. Resolución manual 0.5.0, sin IA.
