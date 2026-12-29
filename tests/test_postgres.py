@@ -225,3 +225,66 @@ def test_postgres_revocation_beats_simultaneous_entries(pg_app, monkeypatch):
             assert status in (200, 401)
             assert client.get("/api/v1/receipts").status_code == 401
     api.state.engine.dispose()
+
+
+def _ai_families(app, count):
+    from app.application import ai_settings
+    with app.state.sessions.begin() as session:
+        families = [Family(name=f"Synthetic {i}") for i in range(count)]
+        session.add_all(families)
+        session.flush()
+        for family in families:
+            ai_settings.change(session, family.id, True)
+        return [family.id for family in families]
+
+
+def _ai_reserve(app, config, family):
+    from app.application import ai_budget
+    try:
+        with app.state.sessions.begin() as session:
+            return ai_budget.reserve(session, config, family, input_tokens=10_000, output_tokens=2_000).id
+    except (ai_budget.AILimitReached, ai_budget.AIBusy) as refused:
+        return type(refused).__name__
+
+
+def test_postgres_simultaneous_families_never_pass_the_service_limit(pg_app):
+    from app.application.ai_budget import AIConfig
+    from app.infrastructure.db.orm import AIBudget, AICall
+    app, _ = pg_app
+    families = _ai_families(app, 12)
+    config = AIConfig(model="claude-sonnet-5-6", family_limit=1_000_000, service_limit=5 * 40_000 + 39_999)
+    with ThreadPoolExecutor(max_workers=12) as workers:
+        results = list(workers.map(lambda family: _ai_reserve(app, config, family), families))
+    assert results.count("AILimitReached") == 7
+    with app.state.sessions() as session:
+        assert session.scalar(select(func.count()).select_from(AICall)) == 5
+        assert session.scalar(select(AIBudget.committed_micros).where(AIBudget.scope == "service")) == 200_000
+        assert session.scalar(select(func.sum(AIBudget.committed_micros)).where(AIBudget.scope != "service")) == 200_000
+
+
+def test_postgres_two_screens_make_one_reservation(pg_app):
+    from app.application.ai_budget import AIConfig
+    app, _ = pg_app
+    (family,) = _ai_families(app, 1)
+    config = AIConfig(model="claude-sonnet-5-6", family_limit=1_000_000, service_limit=5_000_000)
+    with ThreadPoolExecutor(max_workers=8) as workers:
+        results = list(workers.map(lambda _: _ai_reserve(app, config, family), range(8)))
+    assert results.count("AIBusy") == 7
+
+
+def test_postgres_reserving_and_settling_together_keeps_the_total(pg_app):
+    from app.application import ai_budget
+    from app.infrastructure.db.orm import AIBudget
+    app, _ = pg_app
+    config = ai_budget.AIConfig(model="claude-sonnet-5-6", family_limit=1_000_000, service_limit=5_000_000)
+    def rounds(family):
+        for _ in range(5):
+            call = _ai_reserve(app, config, family)
+            with app.state.sessions.begin() as session:
+                ai_budget.settle(session, call, input_tokens=5_000, output_tokens=1_000)
+    families = _ai_families(app, 6)
+    with ThreadPoolExecutor(max_workers=6) as workers:
+        list(workers.map(rounds, families))
+    with app.state.sessions() as session:
+        totals = dict(session.execute(select(AIBudget.scope, AIBudget.committed_micros)).all())
+    assert totals == {"service": 600_000, **{str(family): 100_000 for family in families}}
