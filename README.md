@@ -58,3 +58,5 @@ Acceso piloto 0.4.1: el operador puede emitir invitaciones privadas con caducida
 Productos por reconocer 0.5.0: la familia dice qué es cada línea desconocida y la app lo recuerda en esa tienda. Sin IA. Ver [operación y límites](docs/operations/product-reviews.md).
 
 Acceso de la familia 0.6.0: cada persona entra tocando su propio enlace, sin contraseña, y sigue dentro al recargar. Quien administra invita y quita accesos desde su perfil. Ver [operación y límites](docs/operations/family-access.md).
+
+Permiso y gasto de la IA 0.7.0: controles previos a conectar Claude. Todavía no hay ninguna IA conectada. Ver [operación y límites](docs/operations/ai-controls.md).

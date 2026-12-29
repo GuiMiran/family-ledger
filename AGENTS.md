@@ -43,3 +43,6 @@ Contrato specs/703-manual-product-review/spec.md. Resolución manual, sin IA ni 
 
 ## Acceso de la familia 0.6.0
 Contrato specs/705-family-access/spec.md. Enlaces por persona y sesión en cookie HttpOnly: app/application/family_access.py, app/api/access.py, app/core/auth.py y web/src/access.tsx; pruebas en tests/test_family_access.py, tests/test_postgres.py y scripts/verify_access_ui.py (servidor y navegador reales). No guardar ni registrar enlaces en claro. El enlace del operador da administración: no compartirlo. Todas las personas invitadas ven la misma familia. Leer docs/operations/family-access.md.
+
+## Permiso y gasto de la IA 0.7.0
+Contrato specs/706-ai-permission-budget/spec.md. app/application/ai_settings.py, app/application/ai_budget.py, app/api/ai_settings.py y web/src/ai.tsx; pruebas en tests/test_ai_settings.py, tests/test_ai_budget.py, tests/test_postgres.py y scripts/verify_access_ui.py. No hay proveedor de IA: la app publicada no puede activarla ni gastar. Toda llamada futura debe reservar antes y liquidar después, fuera de una transacción abierta. Si cambian el proveedor o los datos enviados, subir la versión del aviso en servidor y pantalla. Leer docs/operations/ai-controls.md.

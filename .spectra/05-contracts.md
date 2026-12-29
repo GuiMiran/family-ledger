@@ -16,3 +16,5 @@
 
 - OP-010 MUST · Mantener sesión: PRE cookie válida de una persona no anulada; POST identidad y cookie renovada; salir cierra solo ese dispositivo; ERROR 401. Con cookie, los cambios exigen la cabecera de la app o reciben 403. AC-019.
 - OP-011 MUST · Gestionar accesos: PRE sesión de administración; POST listar, invitar, renovar enlace o quitar, con efecto inmediato en enlaces y sesiones; ERROR 403 sin administración, 404 si la persona es de otra familia y 409 al superar 20 personas o cambiar el acceso de administración. AC-019.
+
+- OP-012 MUST · Permiso de IA: PRE familia autenticada; POST consulta o cambio del permiso y uso del mes, sin contactar con ningún proveedor; ERROR 403 al activar sin sesión de administración y 409 si la IA no está disponible o el aviso no es el vigente. US-013; AC-020.
