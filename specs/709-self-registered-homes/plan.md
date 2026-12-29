@@ -2,13 +2,20 @@
 
 **Especificación**: [spec.md](spec.md)
 
-- `POST /api/v1/access/homes` recibe solo `owner`. La familia se crea con nombre vacío, que significa pendiente de alta; `app.admin` ya rechaza nombres vacíos, así que no hay ambigüedad.
-- `PUT /api/v1/access/home` con `name`: solo quien lleva la casa de la sesión, con la familia bloqueada.
-- La sesión y el intercambio devuelven `setup: true` mientras falte el nombre, y la app muestra la pantalla de alta.
+| Ruta | Quién | Función |
+|---|---|---|
+| `GET`, `POST`, `DELETE /api/v1/access/signup-link` | Operador | Ver si está activo, crear o cambiar, apagar |
+| `POST /api/v1/access/signup/check` | Con enlace de beta | Saber si vale antes de rellenar nada |
+| `POST /api/v1/access/signup` | Con enlace de beta | Crear casa, persona y sesión |
+| `POST /api/v1/access/home/link` | Quien lleva la casa | Otro enlace personal |
+
+- Tabla nueva `signup_links`, una fila de la familia del operador. Se bloquea al dar de alta, y así se respeta el máximo de casas.
+- Se retira `POST /api/v1/access/homes`, que nunca llegó a producción.
+- El enlace de beta usa `#casa=`; el personal sigue con `#invite=`.
 
 ## Archivos
 
-`app/application/family_access.py`, `app/api/access.py`, `web/src/homes.tsx`, `web/src/access.tsx`, `web/src/main.tsx`, `web/public/sw.js`, `tests/test_family_homes.py`, `tests/test_postgres.py`, `scripts/verify_access_ui.py`, `docs/operations/family-access.md`, capas `.spectra/`, versión 0.11.0 (la 0.10.0 la ocupó el PR 15) y nueva baseline.
+`app/application/family_access.py`, `app/api/access.py`, `app/infrastructure/db/orm.py`, `app/infrastructure/db/migrations.py`, `web/src/homes.tsx`, `web/src/access.tsx`, `web/src/main.tsx`, `web/public/sw.js`, `tests/test_family_homes.py`, `tests/test_postgres.py`, `scripts/verify_access_ui.py`, `docs/operations/family-access.md`, capas `.spectra/`, versión 0.11.0 y nueva baseline.
 
 ## Verificación
 
@@ -16,4 +23,4 @@ pytest con PostgreSQL desechable, compilación web, recorridos de navegador, `QA
 
 ## Vuelta atrás
 
-0.10.0 funciona con los mismos datos; una casa pendiente se vería sin nombre.
+0.10.0 ignora la tabla nueva. Las casas creadas y sus enlaces personales siguen funcionando.

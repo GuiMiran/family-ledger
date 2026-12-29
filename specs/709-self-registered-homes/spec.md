@@ -1,39 +1,48 @@
 # Especificación: cada familia da de alta su propia casa
 
 **Creada**: 2026-12-29 · **Estado**: candidata, pendiente de revisión del responsable
-**Origen**: el responsable prefiere ser superadministrador y que cada familiar, al entrar, dé de alta su casa y reparta sus enlaces.
+**Origen**: el responsable quiere que la app empiece creando tu casa, con un solo enlace que se pasa a los probadores de la beta.
+**Cambio de diseño**: la primera versión de esta especificación usaba un enlace por familia con el nombre puesto por el operador. Tras verla, el responsable pidió un enlace común y ningún nombre puesto por él.
 **Autorización**: petición directa del responsable. El diseño concreto lo aprueba o cambia al revisar el PR.
-**Base**: family-ledger `a36b390825d76b155c72b61051af9b89bfbd2023`
+**Base**: family-ledger `4a4242ce4d170dff6c559d35a5432fd7dba3680d`
 
 ## Problema
 
-En 0.9.0 el responsable tiene que poner nombre a casas que no son suyas, y la persona invitada se encuentra una casa ya hecha.
+En 0.9.0 el operador crea y nombra una a una las casas de los demás. Eso no sirve para probar la app como lo haría cualquiera que la estrena.
 
 ## Contexto de dominio
 
-- Se conservan: BR-016, INV-004, AC-019 y el resto de BR-020 y AC-023.
-- Cambian US-015, BR-020 y OP-014: el nombre lo pone quien lleva la casa.
+- Se conservan: BR-016, INV-004 y AC-019.
+- Cambian US-015, BR-020, OP-014 y AC-023: el operador ya no crea casas, reparte un enlace de beta.
+- Cambia BR-014 en un punto: hay registro, pero solo con el enlace de beta vigente.
 - Se añaden: OP-015 y AC-024.
 
-## Historia (P1)
+## Historias (P1)
 
-1. **CUANDO** el operador escribe para quién es, **ENTONCES** obtiene un enlace personal de alta y la casa figura como pendiente.
-2. **CUANDO** esa persona abre el enlace, **ENTONCES** se le pide solo el nombre de su casa y, al guardarlo, queda dentro como quien la administra.
-3. **CUANDO** recarga o vuelve a abrir el enlace sin haber terminado, **ENTONCES** se le vuelve a pedir el nombre; si ya terminó, entra directamente.
-4. **CUANDO** termina, **ENTONCES** el operador ve el nombre de la casa en su lista.
+1. **CUANDO** el operador crea el enlace de beta, **ENTONCES** obtiene un solo enlace para enviarlo a quien quiera.
+2. **CUANDO** alguien lo abre por primera vez, **ENTONCES** la app empieza en «Crea tu casa», pide su nombre y el de la casa, y entra en una casa vacía que administra.
+3. **CUANDO** termina, **ENTONCES** recibe su enlace personal para volver a entrar o usar otro móvil.
+4. **CUANDO** alguien que ya está dentro abre el enlace de beta, **ENTONCES** entra en su casa y no crea otra.
+5. **CUANDO** el operador apaga o cambia el enlace de beta, **ENTONCES** el anterior no crea más casas y las creadas siguen igual.
 
 ## Requisitos
 
-- **FR-001** El operador solo indica el nombre de la persona.
-- **FR-002** Solo quien lleva la casa la da de alta, y una sola vez. Repetir el mismo nombre no falla; otro nombre se rechaza.
-- **FR-003** Sigue sin haber registro público: un enlace distinto por familia, anulable, con el límite de 20 casas.
-- **FR-004** Las casas creadas con 0.9.0 conservan su nombre y no se les pide.
-- **FR-005** No hay cambios de esquema.
+- **FR-001** Solo el operador crea, cambia o apaga el enlace de beta. Hay uno como máximo, caduca a los 30 días y solo se guarda su resumen SHA-256.
+- **FR-002** El enlace de beta solo sirve para crear una casa nueva: no da acceso a ninguna existente.
+- **FR-003** Casa, persona, sesión y enlace personal se crean en una transacción. Máximo 20 casas en total, también con altas simultáneas.
+- **FR-004** Los intentos con enlaces no válidos comparten el límite de intentos existente.
+- **FR-005** Quien lleva una casa puede pedir otro enlace personal sin cerrar sus dispositivos; el anterior deja de valer.
+- **FR-006** El operador sigue viendo solo el nombre de cada casa, quién la lleva y su último acceso, y puede cerrar su acceso o renovar su enlace.
+- **FR-007** El cambio de base de datos solo añade una tabla.
 
 ## Criterios de éxito
 
-- **SC-001** Cada escenario tiene prueba automática, y el alta completa se prueba con servidor y navegador reales.
+- **SC-001** Cada historia tiene prueba automática, y el alta completa se prueba con servidor y navegador reales. La concurrencia se prueba en PostgreSQL.
+
+## Riesgo aceptado por diseño
+
+Quien reciba el enlace de beta reenviado puede crear una casa vacía. No ve datos de nadie. Lo limitan la caducidad, el máximo de 20 casas y poder apagarlo.
 
 ## Fuera de alcance
 
-Un enlace único para todas las familias, cambiar el nombre después y las exclusiones de la 708.
+Alta sin enlace, contraseñas, correo de recuperación, cambiar el nombre de la casa y borrar casas.
