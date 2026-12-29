@@ -288,3 +288,21 @@ def test_postgres_reserving_and_settling_together_keeps_the_total(pg_app):
     with app.state.sessions() as session:
         totals = dict(session.execute(select(AIBudget.scope, AIBudget.committed_micros)).all())
     assert totals == {"service": 600_000, **{str(family): 100_000 for family in families}}
+
+
+def test_postgres_preview_offers_real_doubts_and_approves_them(pg_app, monkeypatch):
+    # The receipt service stores an empty proposal as JSON null here, unlike in SQLite.
+    from app.application import ai_preview, ai_settings
+    monkeypatch.setenv("PRODUCT_AI_ENABLED", "1")
+    _, family_id = pg_app
+    app = create_app(URL, SECRET, ai_provider=object())
+    with app.state.sessions.begin() as session:
+        ai_settings.change(session, family_id, True)
+    headers = {"Authorization": "Bearer " + issue_family_token(SECRET, family_id), "Idempotency-Key": "preview"}
+    with TestClient(app) as client:
+        assert client.post("/api/v1/receipts", json=payload(), headers=headers).status_code == 201
+        shown = client.post("/api/v1/product-suggestions/preview", headers=headers).json()
+    assert [item["text"] for item in shown["items"]] == ["SYNTHETIC"]
+    with app.state.sessions() as session:
+        assert [item.text for item in ai_preview.approve(session, family_id, shown["fingerprint"])] == ["SYNTHETIC"]
+    app.state.engine.dispose()
