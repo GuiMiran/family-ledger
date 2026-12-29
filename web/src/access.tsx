@@ -1,0 +1,67 @@
+import React, { useEffect, useState } from 'react';
+import {Icon,type Api} from './mobile';
+export type Member = {name:string;admin:boolean};
+type Person = {id:string;name:string;admin:boolean;devices:number;last_seen_at:string|null};
+type Ready = {id:string;name:string;text:string;link:string};
+const seen=(value:string)=>new Intl.DateTimeFormat('es-ES',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'}).format(new Date(value));
+const state=(p:Person)=>!p.last_seen_at?'Todavía no ha entrado':`Última vez: ${seen(p.last_seen_at)}`+(p.devices>1?` · ${p.devices} dispositivos`:p.devices?'':' · ningún dispositivo dentro');
+
+export function Access({member,api,onLeave}:{member:Member;api:Api;onLeave:()=>void}){
+ const [people,setPeople]=useState<Person[]|null>(null);
+ const [name,setName]=useState('');
+ const [ready,setReady]=useState<Ready|null>(null);
+ const [asking,setAsking]=useState('');
+ const [busy,setBusy]=useState(false);
+ const [error,setError]=useState('');
+ const [notice,setNotice]=useState('');
+ async function load(){const result=await api('access/members');setPeople(result.members);}
+ useEffect(()=>{if(member.admin)load().catch(e=>setError(e.message));},[]);
+ async function run(action:()=>Promise<void>){
+  setBusy(true);setError('');setNotice('');
+  try{await action();}catch(e){setError(e instanceof Error?e.message:'No se ha podido completar. Puedes reintentar.');}
+  finally{setBusy(false);}
+ }
+ function show(result:{member:Person;invitation:string}){
+  const link=`${window.location.origin}/#invite=${result.invitation}`;
+  setReady({id:result.member.id,name:result.member.name,link,text:`Hola, ${result.member.name}. Este es tu enlace para entrar en Family Ledger, la app de nuestra casa. Tócalo y ya estás dentro. Es solo para ti, no lo reenvíes:\n${link}`});
+  setAsking('');
+ }
+ const invite=()=>run(async()=>{show(await api('access/members','POST',{name:name.trim()}));setName('');await load();});
+ const renew=(p:Person)=>run(async()=>{show(await api(`access/members/${p.id}/link`,'POST'));await load();});
+ const remove=(p:Person)=>run(async()=>{await api('access/members/'+p.id,'DELETE');setAsking('');if(ready?.id===p.id)setReady(null);setNotice(`${p.name} ya no puede entrar.`);await load();});
+ const leave=()=>run(async()=>{await api('access/logout','POST');onLeave();});
+ async function share(){
+  try{await navigator.share({text:ready!.text});}
+  catch(e){if(!(e instanceof DOMException&&e.name==='AbortError'))setError('No se ha podido enviar. Usa «Copiar mensaje».');}
+ }
+ async function copy(){
+  try{await navigator.clipboard.writeText(ready!.text);setNotice('Mensaje copiado. Pégalo en WhatsApp.');}
+  catch{setError('No se ha podido copiar. Mantén pulsado el enlace para copiarlo.');}
+ }
+ return <section className="panel access-panel">
+  {member.admin?<>
+   <h2>Quién puede entrar</h2>
+   <p>Cada persona entra con su propio enlace, sin contraseña. Todas ven los tickets y gastos de vuestra casa.</p>
+   <form className="access-invite" onSubmit={e=>{e.preventDefault();if(name.trim())void invite();}}>
+    <label className="field">Nombre de la persona<input maxLength={60} value={name} disabled={busy} placeholder="Ej.: Mamá" autoComplete="off" onChange={e=>setName(e.target.value)}/></label>
+    <button className="primary" disabled={busy||!name.trim()}>Crear su enlace</button>
+   </form>
+   {error&&<div className="alert" role="alert">{error}</div>}{notice&&<div className="notice" role="status">{notice}</div>}
+   {ready&&<div className="access-ready"><h3>Enlace de {ready.name}</h3><p>Envíaselo ahora: por seguridad no se vuelve a mostrar. Si se pierde, crea otro.</p><p className="access-link">{ready.link}</p>
+    {'share' in navigator&&<button type="button" className="primary" onClick={()=>void share()}>Enviar enlace</button>}
+    <button type="button" className={'share' in navigator?'secondary':'primary'} onClick={()=>void copy()}>Copiar mensaje</button></div>}
+   {people&&<ul className="access-people">{people.map(p=><li key={p.id}>
+    <div><strong>{p.admin?'Tú':p.name}</strong><span>{p.admin?'Administras los accesos':state(p)}</span></div>
+    {!p.admin&&(asking===p.id?<div className="access-confirm"><p>Dejará de entrar en todos sus dispositivos.</p><button type="button" className="danger" disabled={busy} onClick={()=>void remove(p)}>Sí, quitar a {p.name}</button><button type="button" className="secondary" onClick={()=>setAsking('')}>Cancelar</button></div>
+    :asking==='new:'+p.id?<div className="access-confirm"><p>Su enlace actual dejará de funcionar y tendrá que abrir el nuevo.</p><button type="button" className="primary" disabled={busy} onClick={()=>void renew(p)}>Sí, crear otro enlace</button><button type="button" className="secondary" onClick={()=>setAsking('')}>Cancelar</button></div>
+    :<div className="access-actions"><button type="button" className="secondary" disabled={busy} aria-label={'Nuevo enlace para '+p.name} onClick={()=>setAsking('new:'+p.id)}>Nuevo enlace</button><button type="button" className="secondary" disabled={busy} aria-label={'Quitar acceso a '+p.name} onClick={()=>setAsking(p.id)}>Quitar</button></div>)}
+   </li>)}</ul>}
+  </>:<><h2>Hola, {member.name}</h2><p>Para volver a entrar, toca el enlace que te enviaron. Es solo tuyo: no lo reenvíes.</p>{error&&<div className="alert" role="alert">{error}</div>}</>}
+  {asking==='leave'?<div className="access-confirm"><p>Para volver tendrás que tocar tu enlace.</p><button type="button" className="danger" disabled={busy} onClick={()=>void leave()}>Sí, salir</button><button type="button" className="secondary" onClick={()=>setAsking('')}>Cancelar</button></div>
+  :<button type="button" className="text-action access-leave" onClick={()=>setAsking('leave')}>Salir en este dispositivo</button>}
+ </section>;
+}
+
+export function Welcome({title,message,onRetry}:{title?:string;message:string;onRetry?:()=>void}){
+ return <main className="welcome"><div className="brand-mark">f<span>·</span></div><span className="eyebrow">FAMILY LEDGER</span><h1>{onRetry?'No hay conexión':title||(message?'No has podido entrar':'Toca tu enlace para entrar')}</h1><div className="welcome-note"><Icon name="user"/><div><strong>{message||'Búscalo en el mensaje que te enviaron por WhatsApp.'}</strong>{(onRetry||!message)&&<p>{onRetry?'Comprueba tu conexión y vuelve a intentarlo.':'¿No lo encuentras? Pide otro a quien te invitó. No hace falta contraseña.'}</p>}</div></div>{onRetry&&<button className="primary" onClick={onRetry}>Reintentar</button>}</main>;
+}

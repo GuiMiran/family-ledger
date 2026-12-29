@@ -194,3 +194,34 @@ def test_postgres_concurrent_first_receipts_create_one_chain(pg_app):
     with app.state.sessions() as session:
         chain = session.scalars(select(Supermarket).where(Supermarket.parser_key == "lidl")).one()
         assert session.scalar(select(func.count()).select_from(Receipt).where(Receipt.supermarket_id == chain.id)) == 8
+
+
+def test_postgres_revocation_beats_simultaneous_entries(pg_app, monkeypatch):
+    import hashlib
+    import time
+    app, family_id = pg_app
+    code = "synthetic-postgres-operator-link-1234567890"
+    monkeypatch.setenv("FAMILY_INVITE_SHA256", hashlib.sha256(code.encode()).hexdigest())
+    monkeypatch.setenv("FAMILY_INVITE_EXPIRES_AT", str(time.time() + 600))
+    monkeypatch.setenv("FAMILY_BOOTSTRAP_ID", str(family_id))
+    api = create_app(URL, SECRET)
+
+    def enter(value):
+        client = TestClient(api, base_url="https://testserver", headers={"X-Family-Ledger": "app"})
+        return client, client.post("/api/v1/access/exchange", json={"invitation": value}).status_code
+
+    with ThreadPoolExecutor(max_workers=4) as workers:
+        admins = list(workers.map(enter, [code] * 4))
+    assert [status for _, status in admins] == [200] * 4
+    admin = admins[0][0]
+    assert len(admin.get("/api/v1/access/members").json()["members"]) == 1
+    for _ in range(5):
+        created = admin.post("/api/v1/access/members", json={"name": "Synthetic person"}).json()
+        path = f"/api/v1/access/members/{created['member']['id']}/link"
+        with ThreadPoolExecutor(max_workers=5) as workers:
+            entries = [workers.submit(enter, created["invitation"]) for _ in range(4)]
+            assert workers.submit(admin.post, path).result().status_code == 200
+        for client, status in (entry.result() for entry in entries):
+            assert status in (200, 401)
+            assert client.get("/api/v1/receipts").status_code == 401
+    api.state.engine.dispose()

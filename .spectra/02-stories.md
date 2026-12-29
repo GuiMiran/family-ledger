@@ -14,3 +14,5 @@
 - US-010 MUST: Como familia quiero obtener un borrador desde una foto y revisar solo campos ambiguos antes de guardar una compra. AC-016.
 
 - US-011 MUST: Como familia quiero decir qué producto es una línea que la app no reconoce para no volver a responderlo en esa tienda. AC-018. Resolución manual 0.5.0, sin IA.
+
+- US-012 MUST: Como persona de la familia quiero entrar tocando mi propio enlace, sin contraseña, y seguir dentro al recargar; como responsable quiero invitar y quitar el acceso de cada persona. AC-019. Contrato 705.

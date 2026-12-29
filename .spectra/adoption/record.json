@@ -6,10 +6,10 @@
   "project": {
     "name": "Family Ledger",
     "repository": "https://github.com/GuiMiran/family-ledger",
-    "version": "0.5.0"
+    "version": "0.6.0"
   },
   "scope": {
-    "objective": "Let a family resolve unrecognized receipt products by hand, without AI, and remember the answer per store.",
+    "objective": "Let each family member enter with one tap through a personal, revocable link and stay signed in.",
     "behaviors": [
       "Load the authenticated family profile or an empty onboarding state.",
       "Configure name, postcode, selected stores and basket for that family.",
@@ -18,7 +18,8 @@
       "Navigate five mobile views with truthful empty states.",
       "Extract a photo without database writes, then explicitly review and save using idempotency.",
       "Summarize confirmed stored receipts without claiming measured savings or physical stock.",
-      "List unrecognized lines of confirmed receipts and resolve them once per family, store and printed text."
+      "List unrecognized lines of confirmed receipts and resolve them once per family, store and printed text.",
+      "Invite, renew and remove personal links from the administrator session; keep device sessions in an HttpOnly cookie."
     ],
     "exclusions": [
       "Reconstrucción aislada NOT_TESTED; sin nivel organizativo G1–G5",
@@ -30,20 +31,20 @@
     "owner": "GuiMiran"
   },
   "authorization": {
-    "source": "Project coordinator asked for a reviewable pull request; the owner merged the 702 specification (PR 9) but has not expressly approved this code.",
+    "source": "The owner asked in the project thread for family access to be as easy as possible; the concrete design awaits their pull request review.",
     "allowedActions": [
       "Implementación en rama y PR revisable",
       "Pruebas sintéticas y consulta de escaparates públicos",
       "Documentación y trazabilidad",
       "Trabajo delegado autorizado previamente"
     ],
-    "executionPolicy": "Reviewable pull request only; merge and deployment belong to the owner. No private data, external calls or database migration."
+    "executionPolicy": "Reviewable pull request only; merge and deployment belong to the owner. Two additive tables; no private data or external calls."
   },
   "baseline": {
-    "commit": "36c0ce5595ecfd01b290545a349e1de017f1dc4d",
-    "snapshotRef": "docs/brownfield/manual-review-baseline.json",
-    "snapshotSha256": "4ecaf78ef7e2a06ee65f79316d4580806b623ead0dc2dc9e35c6600e695b4753",
-    "workingTreeDeltaRef": "specs/703-manual-product-review/spec.md",
+    "commit": "f764a56f45833a8db5825615df7995f302091f45",
+    "snapshotRef": "docs/brownfield/family-access-baseline.json",
+    "snapshotSha256": "aa02213fbd970d52f345eeeab064f7d37ba8d9f49abb99ad5da555d9e9782244",
+    "workingTreeDeltaRef": "specs/705-family-access/spec.md",
     "limitations": [
       "Historical metadata/report text was privacy-redacted under owner instruction; not original byte-exact evidence.",
       "This patch does not remove data from old Git commits or archived copies."
@@ -233,7 +234,7 @@
   "review": {
     "reviewer": null,
     "reviewedRevision": null,
-    "scope": "Manual product review 0.5.0; pending owner and independent review.",
+    "scope": "Family access 0.6.0; pending owner and independent review.",
     "decision": "pending_owner_review",
     "recordRef": null
   }

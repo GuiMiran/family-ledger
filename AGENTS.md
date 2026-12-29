@@ -40,3 +40,6 @@ Contrato docs/changes/2026-11-09-private-access.md: invitación privada configur
 
 ## Productos por reconocer 0.5.0
 Contrato specs/703-manual-product-review/spec.md. Resolución manual, sin IA ni llamadas externas: app/api/product_reviews.py, app/application/product_reviews.py y web/src/review.tsx; pruebas en tests/test_product_reviews.py y tests/test_postgres.py. Solo tickets confirmados de la familia del token. Un nombre aprendido sin tienda no se aplica a tiendas identificadas. No afirmar que se puede deshacer una respuesta. Leer docs/operations/product-reviews.md.
+
+## Acceso de la familia 0.6.0
+Contrato specs/705-family-access/spec.md. Enlaces por persona y sesión en cookie HttpOnly: app/application/family_access.py, app/api/access.py, app/core/auth.py y web/src/access.tsx; pruebas en tests/test_family_access.py, tests/test_postgres.py y scripts/verify_access_ui.py (servidor y navegador reales). No guardar ni registrar enlaces en claro. El enlace del operador da administración: no compartirlo. Todas las personas invitadas ven la misma familia. Leer docs/operations/family-access.md.

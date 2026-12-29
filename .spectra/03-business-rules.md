@@ -17,6 +17,8 @@
 
 - BR-013 MUST: El OCR local valida imagen, tamaño, resolución, concurrencia y tiempo; no conserva el original ni consulta un proveedor externo. Una lectura no usable pide repetir la foto; no inventa líneas ni pide rehacer todo el ticket. AC-016.
 
-- BR-014 MUST: Invitación operativa de alta entropía, hash y caducidad configurados; intercambio privado POST por JWT acotado a la familia preexistente. Sin registro público ni familia elegida por el cliente. AC-017.
+- BR-014 MUST: Invitación operativa de alta entropía, hash y caducidad configurados; intercambio privado POST por JWT acotado a la familia preexistente. Sin registro público ni familia elegida por el cliente. Desde 0.6.0 abre además una sesión de administración, que se cierra al cambiar la invitación. AC-017.
 
 - BR-015 MUST: La respuesta manual de una familia vale para ese texto y esa tienda, sustituye a cualquier suposición anterior y solo afecta a sus compras confirmadas. Un nombre aprendido sin tienda identificada no se aplica a tiendas identificadas. Makro, Lidl y Mercadona se registran al guardar su primer ticket. AC-018.
+
+- BR-016 MUST: Cada persona tiene un enlace propio, reutilizable y anulable de inmediato junto con sus sesiones. Sin abrir caduca a los 30 días. La sesión caduca tras 180 días sin uso. Solo se guardan resúmenes SHA-256. Solo la sesión de administración gestiona accesos, y solo los de su familia. AC-019.

@@ -1,0 +1,138 @@
+"""Real app, real browser and a disposable SQLite database: enter, stay, invite and revoke. Synthetic data only."""
+import hashlib
+import os
+import secrets
+import shutil
+import socket
+import subprocess
+import sys
+import tempfile
+import time
+import urllib.request
+import uuid
+from pathlib import Path
+
+from playwright.sync_api import expect, sync_playwright
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from app.infrastructure.db.migrations import initialize_database
+from app.infrastructure.db.orm import Family
+from app.infrastructure.db.session import create_db_engine, create_session_factory
+
+shots = Path(os.environ.get('UI_SCREENSHOT_DIR', '/tmp'))
+shots.mkdir(parents=True, exist_ok=True)
+folder = tempfile.TemporaryDirectory()
+url, family, code = f'sqlite:///{folder.name}/ui.db', uuid.uuid4(), secrets.token_urlsafe(32)
+engine = create_db_engine(url)
+initialize_database(engine)
+with create_session_factory(engine).begin() as session:
+    session.add(Family(id=family, name='Casa sintética'))
+with socket.socket() as probe:
+    probe.bind(('127.0.0.1', 0))
+    port = probe.getsockname()[1]
+base = f'http://localhost:{port}'
+server = subprocess.Popen(
+    [sys.executable, '-m', 'uvicorn', 'app.main:app', '--port', str(port), '--log-level', 'warning'], cwd=ROOT,
+    env={**os.environ, 'DATABASE_URL': url, 'JWT_SECRET': secrets.token_hex(32), 'FAMILY_BOOTSTRAP_ID': str(family),
+         'FAMILY_INVITE_SHA256': hashlib.sha256(code.encode()).hexdigest(),
+         'FAMILY_INVITE_EXPIRES_AT': str(time.time() + 3600)})
+home = 'Tu casa, en orden.'
+
+
+def opened(page):
+    expect(page.get_by_role('heading', name=home)).to_be_visible()
+    assert '#' not in page.url
+
+
+try:
+    for _ in range(100):
+        try:
+            urllib.request.urlopen(base + '/health', timeout=1)
+            break
+        except OSError:
+            time.sleep(0.1)
+    with sync_playwright() as p:
+        browser = p.chromium.launch(executable_path=os.environ.get('UI_BROWSER_EXECUTABLE') or shutil.which('google-chrome')
+                                    or shutil.which('chromium'), args=['--no-sandbox'])
+        size = {'viewport': {'width': 390, 'height': 844}, 'device_scale_factor': 2, 'locale': 'es-ES'}
+        errors = []
+
+        def phone():
+            context = browser.new_context(**size)
+            context.on('page', lambda page: page.on('pageerror', lambda error: errors.append(str(error))))
+            return context
+
+        def shot(page, name):
+            assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), name + ' overflows'
+            page.screenshot(path=str(shots / f'family-access-{name}.png'))
+
+        admin_phone = phone()
+        admin = admin_phone.new_page()
+        admin.goto(base)
+        expect(admin.get_by_role('heading', name='Toca tu enlace para entrar')).to_be_visible()
+        shot(admin, 'welcome')
+        # Same tab: only the fragment changes.
+        admin.goto(f'{base}/#invite={code}')
+        opened(admin)
+        admin.get_by_role('button', name='Perfil de mi familia').click()
+        admin.get_by_label('Nombre de la persona').fill('Mamá')
+        admin.get_by_role('button', name='Crear su enlace').click()
+        expect(admin.get_by_role('heading', name='Enlace de Mamá')).to_be_visible()
+        link = admin.locator('.access-link').inner_text()
+        assert link.startswith(base + '/#invite=')
+        expect(admin.get_by_text('Todavía no ha entrado')).to_be_visible()
+        shot(admin, 'invite')
+
+        mum_phone = phone()
+        mum = mum_phone.new_page()
+        mum.goto(link)
+        opened(mum)
+        expect(mum.get_by_text('Hola, Mamá. Ya estás dentro.')).to_be_visible()
+        shot(mum, 'entered')
+        mum.reload()
+        opened(mum)
+        mum.close()
+        mum = mum_phone.new_page()
+        mum.goto(base)
+        opened(mum)
+        mum.goto(link)
+        opened(mum)
+        # A wrong link does not close a valid session.
+        mum.goto(base + '/#invite=' + 'z' * 43)
+        opened(mum)
+        assert mum.evaluate('localStorage.length === 0 && sessionStorage.length === 0 && document.cookie === ""')
+        mum.get_by_role('button', name='Perfil de mi familia').click()
+        expect(mum.get_by_role('heading', name='Hola, Mamá')).to_be_visible()
+        expect(mum.get_by_label('Nombre de la persona')).to_have_count(0)
+        mum.get_by_role('button', name='Salir en este dispositivo').click()
+        mum.get_by_role('button', name='Sí, salir').click()
+        expect(mum.get_by_text('Has salido de este dispositivo.', exact=False)).to_be_visible()
+        mum.goto(link)
+        opened(mum)
+
+        admin.reload()
+        admin.get_by_role('button', name='Perfil de mi familia').click()
+        expect(admin.get_by_text('Última vez:')).to_be_visible()
+        admin.get_by_role('button', name='Quitar acceso a Mamá').click()
+        shot(admin, 'remove')
+        admin.get_by_role('button', name='Sí, quitar a Mamá').click()
+        expect(admin.get_by_text('Mamá ya no puede entrar.')).to_be_visible()
+        mum.reload()
+        expect(mum.get_by_role('heading', name='Toca tu enlace para entrar')).to_be_visible()
+        mum.goto(link)
+        expect(mum.get_by_text('Este enlace ya no funciona. Pide otro a quien te invitó.')).to_be_visible()
+        shot(mum, 'revoked')
+
+        # Without connection the app must not say that access was lost.
+        mum_phone.route('**/api/v1/access/**', lambda route: route.abort())
+        mum.goto(base + '/?offline')
+        expect(mum.get_by_role('button', name='Reintentar')).to_be_visible()
+        assert not errors, errors
+        browser.close()
+finally:
+    server.terminate()
+    server.wait(10)
+    engine.dispose()
+    folder.cleanup()
+print('PASS: enter, stay after reload, reuse the link, leave, invite and revoke in a real browser')

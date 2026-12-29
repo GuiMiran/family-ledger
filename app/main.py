@@ -41,7 +41,7 @@ def receipt_view(receipt):
                       for x in sorted(receipt.lines, key=lambda row: row.line_number)]}
 
 def create_app(database_url=None, jwt_secret=None, *, initialize_schema=False, shopping_collector=None, ocr_provider=None):
-    api = FastAPI(title="Family Ledger API", version="0.5.0", description="Cada euro tiene un propósito.")
+    api = FastAPI(title="Family Ledger API", version="0.6.0", description="Cada euro tiene un propósito.")
     @api.middleware("http")
     async def private_cache_policy(request, call_next):
         response = await call_next(request)
@@ -50,6 +50,7 @@ def create_app(database_url=None, jwt_secret=None, *, initialize_schema=False, s
         return response
     url = database_url or os.environ.get("DATABASE_URL")
     api.state.jwt_secret = jwt_secret if jwt_secret is not None else os.environ.get("JWT_SECRET")
+    api.state.operator_link_sha256 = None
     api.state.engine = create_db_engine(url) if url else None
     api.state.sessions = create_session_factory(api.state.engine) if api.state.engine else None
     if initialize_schema and api.state.engine is not None:

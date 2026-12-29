@@ -3,25 +3,29 @@ import { createRoot } from 'react-dom/client';
 import './style.css';
 import {Icon,BottomNav,Home,Pantry,Capture,Menus,Savings,type View,type Receipt,type Purchase,type Analytics,type Api} from './mobile';
 import {Review,type Doubt} from './review';
+import {Access,Welcome,type Member} from './access';
 
-// Consume the invitation before rendering or making requests. Session memory only.
+// Consume the link before rendering or making requests. The session lives in an HttpOnly cookie
+// that this code cannot read; an operator token stays in memory only.
 const accessFragment = new URLSearchParams(window.location.hash.slice(1));
 let invitation = accessFragment.get('token');
-let accessError = '';
+let member: Member|null = null;
 let privateInvite = accessFragment.get('invite');
 accessFragment.delete('token');accessFragment.delete('invite');
 if (window.location.hash) window.history.replaceState(null, '', window.location.pathname + window.location.search);
 const request:Api=async(path,method='GET',body,extraHeaders={})=>{
  const form=body instanceof FormData;
- const response=await fetch('/api/v1/'+path,{method,headers:{Authorization:`Bearer ${invitation}`,...(body&&!form?{'Content-Type':'application/json'}:{}),...extraHeaders},body:body?(form?body:JSON.stringify(body)):undefined,cache:'no-store',credentials:'omit'});
+ const response=await fetch('/api/v1/'+path,{method,headers:{...(invitation?{Authorization:`Bearer ${invitation}`}:{'X-Family-Ledger':'app'}),...(body&&!form?{'Content-Type':'application/json'}:{}),...extraHeaders},body:body?(form?body:JSON.stringify(body)):undefined,cache:'no-store',credentials:invitation?'omit':'same-origin'});
  if(!response.ok){
-  if(response.status===401||response.status===403){window.dispatchEvent(new Event('family-session-expired'));throw new Error('Esta invitación ya no es válida.');}
+  if(response.status===401||response.status===403){window.dispatchEvent(new Event('family-session-expired'));throw new Error('Tu acceso ya no está activo.');}
+  if(path.startsWith('access/'))throw new Error(response.status===404?'Esa persona ya no está en la lista.':response.status===409?'Ya hay 20 personas. Quita una para invitar a otra.':'No se ha podido completar. Puedes reintentar.');
   if(path==='receipts/extract')throw new Error(response.status===413?'La foto supera el tamaño permitido. Haz otra con menor resolución.':response.status===415?'Usa una foto JPEG, PNG o WebP.':response.status===422?'No hemos podido leer el ticket con fiabilidad. Haz otra foto completa y bien iluminada.':'La lectura del ticket no está disponible ahora. Reintenta con la misma foto más tarde.');
   if(path.startsWith('product-reviews/'))throw new Error(response.status===409?'Este producto ya se guardó con otra respuesta. Actualiza los datos para ver la lista al día.':response.status===404?'Este producto ya no está disponible. Actualiza los datos y vuelve a elegir.':response.status===422?'Revisa el nombre del producto.':'No se ha podido guardar. Puedes reintentar sin volver a escribir.');
   throw new Error(response.status===422?'Revisa los campos y los importes: no hemos podido validar estos datos.':response.status===409?'El envío ya existe con otro contenido. Conserva este borrador y revisa el resultado antes de repetir.':'No hemos podido completar la consulta. Puedes reintentar sin perder este borrador.');
  }
- return response.json();
+ return response.status===204?null:response.json();
 };
+const signedIn=()=>!!(invitation||member);
 const stores = ['mercadona', 'makro', 'lidl', 'dia', 'carrefour', 'condis'];
 const names: Record<string,string> = {mercadona:'Mercadona', makro:'Makro', lidl:'Lidl', dia:'DIA', carrefour:'Carrefour', condis:'Condis'};
 type BasketItem = {key:string;label:string;comparison_group:string;unit:string;desired_quantity:string;brand?:string|null;ean?:string|null};
@@ -106,10 +110,9 @@ function ShoppingView({mode,onProfile,onNavigate}:{mode:'profile'|'compare';onPr
   const [error,setError]=useState('');
   const [notice,setNotice]=useState('');
   const [dirty,setDirty]=useState(false);
-  const unauthorized=false;
   const api=(path:string,method='GET',body?:unknown)=>request('shopping/'+path,method,body);
   useEffect(()=>{
-    if(!invitation)return;
+    if(!signedIn())return;
     let active=true;
     setBusy('load');
     Promise.all([api('profile'),api('compare')]).then(([p,d])=>{if(active){setProfile(p.profile||p);onProfile(p.profile||p);setData(d);}}).catch(e=>{if(active)setError(e.message);}).finally(()=>{if(active)setBusy('');});
@@ -129,12 +132,11 @@ function ShoppingView({mode,onProfile,onNavigate}:{mode:'profile'|'compare';onPr
     }catch(e){setError(e instanceof Error?e.message:'No se ha podido completar la consulta.');}
     finally{setBusy('');}
   }
-  if(!invitation||unauthorized) return <main className="welcome"><div className="brand-mark">f<span>·</span></div><span className="eyebrow">FAMILY LEDGER</span><h1>La compra, con<br/>más perspectiva.</h1><p>Tu cesta, los precios de tu zona y un plan que cuida el presupuesto familiar.</p><div className="welcome-note"><span>↗</span><div><strong>Entra con tu invitación familiar</strong><p>{unauthorized?'El enlace ya no es válido. Pide una nueva invitación a quien gestiona vuestra familia.':'Abre el enlace privado de tu familia para consultar y organizar vuestra compra.'}</p></div></div><small>Acceso privado. No guardamos la invitación en este dispositivo. Si recargas, vuelve a abrir tu enlace.</small></main>;
   return <div className="shopping-view">
     <main><section className="hero"><div><span className="eyebrow">COMPRA CON CRITERIO</span><h1>{profile&&!ready?<>Tu familia.<br/><span>Tu propia forma de comprar.</span></>:<>Lo que necesitas.<br/><span>Al precio que tiene sentido.</span></>}</h1><p>{profile&&!ready?'Configura tu nombre familiar, tu zona, tus tiendas y los productos que tú elijas. Puedes guardar los cambios y continuar después.':'Compara productos equivalentes y prepara tu próxima compra, con fuentes y condiciones a la vista.'}</p></div><div className="hero-stamp"><span>Tu zona</span><strong>{profile?.postal_code||'—'}</strong><span>Precios con IVA</span></div></section>
     {error&&<div className="alert" role="alert">{error}</div>}{notice&&<div className="notice" role="status">{notice}</div>}
     {!profile?<div className="loading" role="status">{busy?'Preparando tu espacio…':'No se han podido cargar tus preferencias.'}</div>:<>
-    {mode==='profile'&&<><section className="settings panel"><div className="section-heading"><div><span className="eyebrow">01 · TUS PREFERENCIAS</span><h2>Cerca de ti</h2></div><span className="subtle">Editable para tu familia</span></div><div className="family-name-row"><label className="field">Nombre de tu familia<input maxLength={120} value={profile.family_name||''} placeholder="Opcional" disabled={!!busy} onChange={e=>edit({...profile,family_name:e.target.value||null})}/></label><p className="note">Estas preferencias pertenecen a la familia de tu invitación. Tú decides qué información guardar.</p></div><div className="settings-grid"><label className="field">Código postal<input inputMode="numeric" pattern="[0-9]{5}" maxLength={5} value={profile.postal_code||''} placeholder="Sin configurar" onChange={e=>edit({...profile,postal_code:e.target.value.replace(/\D/g,'')||null})}/></label><label className="field">Presupuesto de referencia (€)<input type="number" min="0" step="0.01" placeholder="Opcional" value={profile.max_budget||''} onChange={e=>edit({...profile,max_budget:e.target.value||null})}/></label><div className="store-picker"><span className="field-label">Tiendas que quieres comparar</span><div className="checks">{stores.map(store=><label className="check" key={store}><input type="checkbox" checked={profile.preferred_stores.includes(store)} onChange={e=>edit({...profile,preferred_stores:e.target.checked?[...profile.preferred_stores,store]:profile.preferred_stores.filter(s=>s!==store)})}/>{names[store]}</label>)}</div></div></div>
+    {mode==='profile'&&<><section className="settings panel"><div className="section-heading"><div><span className="eyebrow">01 · TUS PREFERENCIAS</span><h2>Cerca de ti</h2></div><span className="subtle">Editable para tu familia</span></div><div className="family-name-row"><label className="field">Nombre de tu familia<input maxLength={120} value={profile.family_name||''} placeholder="Opcional" disabled={!!busy} onChange={e=>edit({...profile,family_name:e.target.value||null})}/></label><p className="note">Estas preferencias son de toda tu familia. Tú decides qué información guardar.</p></div><div className="settings-grid"><label className="field">Código postal<input inputMode="numeric" pattern="[0-9]{5}" maxLength={5} value={profile.postal_code||''} placeholder="Sin configurar" onChange={e=>edit({...profile,postal_code:e.target.value.replace(/\D/g,'')||null})}/></label><label className="field">Presupuesto de referencia (€)<input type="number" min="0" step="0.01" placeholder="Opcional" value={profile.max_budget||''} onChange={e=>edit({...profile,max_budget:e.target.value||null})}/></label><div className="store-picker"><span className="field-label">Tiendas que quieres comparar</span><div className="checks">{stores.map(store=><label className="check" key={store}><input type="checkbox" checked={profile.preferred_stores.includes(store)} onChange={e=>edit({...profile,preferred_stores:e.target.checked?[...profile.preferred_stores,store]:profile.preferred_stores.filter(s=>s!==store)})}/>{names[store]}</label>)}</div></div></div>
     <details className="preferences"><summary>Clubs, cupones y antigüedad de precios</summary><p className="note">Activa solo las condiciones que cumples. El comparador no inscribe ni aplica cupones por ti.</p><div className="checks">{stores.map(store=><label className="check" key={store}><input type="checkbox" checked={profile.club_memberships.includes(store)} onChange={e=>edit({...profile,club_memberships:e.target.checked?[...profile.club_memberships,store]:profile.club_memberships.filter(s=>s!==store)})}/>Club {names[store]}</label>)}</div><div className="advanced"><label className="check"><input type="checkbox" checked={profile.coupons_enabled} onChange={e=>edit({...profile,coupons_enabled:e.target.checked})}/>Tengo los cupones necesarios</label><label>Antigüedad máxima <select value={profile.max_age_hours} onChange={e=>edit({...profile,max_age_hours:Number(e.target.value)})}>{[6,12,24,48,72,168].map(h=><option key={h} value={h}>{h} horas</option>)}</select></label></div></details></section>
     <section className="panel basket"><div className="section-heading"><div><span className="eyebrow">02 · TU CESTA DE REFERENCIA</span><h2>Lo que tu familia elige</h2></div><span className="subtle">{profile.basket.length} productos</span></div><p className="section-copy">Estas cantidades sirven para comparar; ajústalas a tu próxima compra.</p><BasketEditor items={profile.basket} disabled={!!busy} onChange={basket=>edit({...profile,basket})}/><div className="editor-validation" role="status">{!validPostalCode&&<p className="warning">Introduce cinco dígitos para el código postal o borra el campo para dejarlo sin configurar.</p>}{!validBasket&&<p className="warning">Cada producto necesita nombre, grupo de comparación válido y una cantidad mayor que cero. Puedes quitar los productos que aún no quieras configurar.</p>}</div><div className="actions"><button className="secondary" disabled={!!busy||!validPostalCode||!validBasket} onClick={()=>act('save')}>{busy==='save'?'Guardando…':'Guardar preferencias'}</button><button className="primary" disabled={!!busy||!ready} onClick={()=>act('refresh')}>{busy==='refresh'?'Consultando fuentes…':'Actualizar precios'} <span>↗</span></button></div>{!ready&&<p className="setup-hint" role="status">Para consultar precios y preparar un plan, configura un código postal válido, al menos una tienda y un producto. Puedes guardar una configuración incompleta.</p>}</section>
     </>}{mode==='compare'&&<><button className="profile-shortcut" onClick={()=>onNavigate('profile')}><Icon name="user" size={18}/> Editar familia, cesta y tiendas <Icon name="arrow" size={16}/></button><div className="compare-actions"><button className="primary" disabled={!!busy||!ready} onClick={()=>act('refresh')}>{busy==='refresh'?'Consultando fuentes…':'Actualizar precios'} <Icon name="refresh" size={16}/></button></div><section className="results"><div className="section-heading"><div><span className="eyebrow">03 · EL PRECIO, CON CONTEXTO</span><h2>Opciones para tu cesta</h2></div>{data&&<span className="coverage-pill">{data.comparison.coverage} de {profile.basket.length} productos con opciones locales</span>}</div><p className="section-copy">Hasta tres opciones por producto, ordenadas por precio por unidad. El formato del pack puede cambiar el importe final de compra.</p>
@@ -142,7 +144,7 @@ function ShoppingView({mode,onProfile,onNavigate}:{mode:'profile'|'compare';onPr
     </section><section className="advisor panel"><div><span className="eyebrow">TU AYUDA PARA DECIDIR</span><h2>Una compra con más intención.</h2><p>Un plan basado en tu cesta y en las ofertas verificadas. Tú decides dónde y cuándo comprar.</p><button className="primary" disabled={!!busy||!ready} onClick={()=>act('agent')}>{busy==='agent'?'Preparando el plan…':'Preparar mi plan de compra'} <span>→</span></button></div><div className="advisor-output">{data?.agent?<><span className="badge">Reglas verificables · sin modelo de lenguaje</span><h3>{data.agent.complete?'Tu cesta tiene un plan':'Un plan parcial, con las dudas a la vista'}</h3><p className="plan-total">{euro(data.agent.estimated_outlay)} <span>salida estimada</span></p><p className="note">Puede incluir pesos aproximados. Faltan transporte, entrega y posibles cambios de disponibilidad.</p><ul className="plan">{data.agent.plan.map(p=><li key={p.key}><span>{p.label}<small>{names[p.offer.store]}</small></span><strong>{euro(p.offer.required_outlay)}</strong></li>)}</ul>{data.agent.within_budget===false&&<p className="warning">El plan supera el presupuesto de referencia.</p>}{!data.agent.complete&&<p className="warning">Faltan productos: este importe no representa toda tu compra.</p>}{data.agent.messages.map((m,i)=><p className="note" key={i}>{m}</p>)}</>:<><span className="advisor-symbol">✳</span><h3>Datos claros. Decisiones tuyas.</h3><p>Sin compras automáticas ni ahorros inventados. Si falta una fuente, el plan lo dice.</p></>}</div></section>
     </> }
     </>}
-    <footer className="site-footer"><strong>Family Ledger</strong><p>Precios observados, no reservas. Comprueba las condiciones en la fuente antes de comprar.</p><span>Tu invitación solo permanece en esta sesión.</span></footer></main></div>;
+    <footer className="site-footer"><strong>Family Ledger</strong><p>Precios observados, no reservas. Comprueba las condiciones en la fuente antes de comprar.</p><span>Acceso privado de tu familia.</span></footer></main></div>;
 }
 
 
@@ -158,6 +160,8 @@ function App(){
  const [loading,setLoading]=useState(false);
  const [error,setError]=useState('');
  const [expired,setExpired]=useState(false);
+ const [left,setLeft]=useState(false);
+ const [greeting,setGreeting]=useState(justEntered);
  async function reload(){
   setLoading(true);setError('');
   const results=await Promise.allSettled([request('receipts?limit=100'),request('inventory?limit=100'),request('analytics'),request('dashboard'),request('product-reviews?limit=100')]);
@@ -169,34 +173,47 @@ function App(){
   if([...results.slice(0,3),results[4]].some(r=>r.status==='rejected'))setError('Algunos datos no se han podido actualizar. La información que ves puede corresponder a la consulta anterior.');
   setLoading(false);
  }
- useEffect(()=>{const expire=()=>setExpired(true);window.addEventListener('family-session-expired',expire);if(invitation)void reload();return()=>window.removeEventListener('family-session-expired',expire);},[]);
+ useEffect(()=>{const expire=()=>{member=null;setExpired(true);};window.addEventListener('family-session-expired',expire);if(signedIn())void reload();return()=>window.removeEventListener('family-session-expired',expire);},[]);
  function navigate(next:View){setView(next);window.scrollTo({top:0,behavior:'instant'});}
- if(!invitation||expired)return <main className="welcome"><div className="brand-mark">f<span>·</span></div><span className="eyebrow">FAMILY LEDGER</span><h1>Tu familia.<br/><span>Un poco más de calma.</span></h1><p>Organiza tus compras, consulta tus registros y decide con perspectiva.</p><div className="welcome-note"><Icon name="user"/><div><strong>Entra con tu invitación familiar</strong><p>{accessError|| (expired?'Este enlace ya no da acceso. Solicita una nueva invitación a quien gestiona vuestra familia.':'Abre el enlace privado de tu familia para empezar. Cada familia configura su propio espacio.')}</p></div></div><small>La invitación solo permanece en memoria durante esta sesión. Si recargas, vuelve a abrir el enlace.</small></main>;
+ if(expired)return <Welcome title={left?'Hasta pronto':undefined} message={left?'Has salido de este dispositivo. Para volver, toca tu enlace.':'Tu acceso ya no está activo. Pide un enlace nuevo a quien te invitó.'}/>;
  return <div className="family-app"><header className="family-header"><button className="logo" onClick={()=>navigate('home')} aria-label="Family Ledger, inicio"><span className="brand-mark small">f<span>·</span></span><span>Family Ledger<small>UN POCO MÁS DE CALMA</small></span></button><button className={'profile-button '+(view==='profile'?'active':'')} onClick={()=>navigate('profile')} aria-label="Perfil de mi familia"><Icon name="user" size={20}/><span>{profile?.family_name||'Mi familia'}</span></button></header><main className="mobile-main">
  {error&&<div className="alert" role="alert">{error}<button className="text-action" disabled={loading} onClick={()=>void reload()}>Actualizar datos</button></div>}
+ {greeting&&member&&!member.admin&&view==='home'&&<div className="notice greeting" role="status"><strong>Hola, {member.name}. Ya estás dentro.</strong> La próxima vez toca el mismo enlace.<button className="text-action" onClick={()=>setGreeting(false)}>Entendido</button></div>}
  {view==='home'&&<Home doubts={doubts?.total||0} analytics={analytics} receipts={receipts} onNavigate={navigate} loading={loading}/>}
  {view==='review'&&<Review doubts={doubts?.items??null} total={doubts?.total||0} api={request} onResolved={reload}/>}
  {view==='pantry'&&<Pantry items={inventory} loading={loading}/>}
  <div hidden={view!=='capture'}><Capture api={request} onSaved={reload}/></div>
  {view==='menus'&&<Menus/>}
  {view==='savings'&&<><Savings analytics={dashboard||analytics}/>{dashboard&&dashboard.monthly.some(m=>m.count>0)&&<section className="real-history"><div className="section-heading"><h2>Tus registros por mes</h2><span className="subtle">Solo tickets confirmados</span></div><p>No representa todos tus gastos. Los meses sin tickets guardados no prueban gasto cero.</p><div className="monthly-chart">{dashboard.monthly.map(month=><div key={month.period}><strong>{month.count>0?euro(month.total):'Sin tickets'}</strong><span className={'month-bar '+(month.count?'':'no-records')} style={{height:month.count?Math.max(8,Number(month.total)/Math.max(1,...dashboard.monthly.map(m=>Number(m.total)))*130)+'px':'3px'}}/><small>{new Intl.DateTimeFormat('es-ES',{month:'short',timeZone:'UTC'}).format(new Date(month.period+'-15T12:00:00Z'))}</small></div>)}</div></section>}</>}
+ {view==='profile'&&member&&<Access member={member} api={request} onLeave={()=>{member=null;setLeft(true);setExpired(true);}}/>}
  </main><div hidden={view!=='compare'&&view!=='profile'}><ShoppingView mode={view==='profile'?'profile':'compare'} onProfile={setProfile} onNavigate={navigate}/></div><BottomNav view={view} onChange={navigate}/></div>;
 }
 
 const root = createRoot(document.getElementById('root')!);
-async function openPrivateInvitation(){
- if(privateInvite){
-  root.render(<main className="welcome"><h1>Abriendo tu familia…</h1><p role="status">Verificando tu invitación privada.</p></main>);
-  try{
-   const response=await fetch('/api/v1/access/exchange',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({invitation:privateInvite}),cache:'no-store',credentials:'omit'});
-   if(!response.ok)throw new Error(response.status===429?'Espera un minuto y vuelve a abrir tu enlace.':'Esta invitación no está disponible o ha caducado. Solicita un enlace nuevo.');
-   const result=await response.json();
-   if(typeof result.access_token!=='string'||!result.access_token)throw new Error('No se pudo abrir la sesión. Vuelve a abrir tu enlace.');
-   invitation=result.access_token;
-  }catch(error){invitation=null;accessError=error instanceof Error?error.message:'No se pudo abrir tu familia. Vuelve a abrir el enlace.';}
-  finally{privateInvite=null;}
- }
- root.render(<App/>);
+let justEntered=false;
+async function start(){
+ if(invitation)return root.render(<App/>);
+ root.render(<main className="welcome"><h1>Abriendo tu familia…</h1><p role="status">Un momento.</p></main>);
+ let message='';
+ const ask=(path:string,options:RequestInit={})=>fetch('/api/v1/access/'+path,{...options,cache:'no-store',credentials:'same-origin'});
+ try{
+  if(privateInvite){
+   const response=await ask('exchange',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({invitation:privateInvite})});
+   if(response.ok)justEntered=true;
+   else if(response.status===429)message='Espera un minuto y vuelve a tocar tu enlace.';
+   else if(response.status>=500)throw new Error();
+   else message='Este enlace ya no funciona. Pide otro a quien te invitó.';
+   privateInvite=null;
+  }
+  // An old link must not close a session that is still valid on this device.
+  const session=await ask('session');
+  if(session.ok)member=(await session.json()).member;
+  else if(session.status!==401)throw new Error();
+  else if(justEntered)message='Tu navegador no ha guardado el acceso. Abre el enlace en Chrome o Safari, fuera del modo privado.';
+ }catch{return root.render(<Welcome message="No hemos podido abrir tu familia." onRetry={()=>void start()}/>);}
+ root.render(member?<App/>:<Welcome message={message}/>);
 }
-void openPrivateInvitation();
+// Opening a link in a tab that already shows the app only changes the fragment.
+window.addEventListener('hashchange',()=>{if(/[#&](invite|token)=/.test(window.location.hash))window.location.reload();});
+void start();
 if('serviceWorker' in navigator) window.addEventListener('load',()=>{navigator.serviceWorker.register('/sw.js').catch(()=>{});});

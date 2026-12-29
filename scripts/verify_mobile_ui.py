@@ -7,6 +7,7 @@ from playwright.sync_api import sync_playwright, expect
 profile={'family_name':None,'postal_code':None,'preferred_stores':[],'basket':[],'club_memberships':[],'coupons_enabled':False,'max_age_hours':24,'max_budget':None}
 parsed={'supermarket_key':'generic','purchase_date':None,'total_amount':None,'total_vat':None,'total_discounts':'0','discount_lines_total':'0','lines':[{'line_number':1,'raw_text':'SYNTHETIC 2.50','description':'Producto sintético de prueba','quantity':'1','unit':'unit','unit_price':'2.50','line_total':'2.50','discount_amount':'0','confidence':0.8}], 'pending_fields':[{'field_path':'purchase_date','confidence':0},{'field_path':'total_amount','confidence':0},{'field_path':'lines[0].unit_price','confidence':0.4}], 'overall_confidence':0.5}
 Path(os.environ.get('UI_SCREENSHOT_DIR','/tmp')).mkdir(parents=True,exist_ok=True)
+PRIVATE_INVITE=os.environ.get('UI_TEST_PRIVATE_INVITE')=='1'
 calls=[]; saves=[]; answers=[]
 doubts=[{'id':'synthetic-doubt-1','text':'SYNTHETIC QX 5KG','store':'Tienda sintética','unit':'kg','occurrences':2,'last_purchase':'2025-02-03'},{'id':'synthetic-doubt-2','text':'SYNTHETIC ZW','store':None,'unit':'unit','occurrences':1,'last_purchase':None}]
 products=[{'id':'synthetic-product','name':'Pasta sintética','unit':'kg'}]
@@ -15,8 +16,13 @@ def route_handler(route):
  if path=='access/exchange':
   assert req.headers.get('authorization') is None
   assert req.post_data_json=={'invitation':'synthetic-browser-invitation-1234567890'}
-  return route.fulfill(json={'access_token':'synthetic-browser-session','token_type':'bearer','expires_in':28800},headers={'Cache-Control':'no-store'})
- assert req.headers.get('authorization')=='Bearer synthetic-browser-session'
+  return route.fulfill(json={'member':{'name':'Persona sintética','admin':False}},headers={'Cache-Control':'no-store'})
+ if PRIVATE_INVITE:
+  # The session cookie is HttpOnly; the page only proves that the request is its own.
+  assert req.headers.get('authorization') is None
+  if path=='access/session':return route.fulfill(json={'member':{'name':'Persona sintética','admin':False}},headers={'Cache-Control':'no-store'})
+  assert req.headers.get('x-family-ledger')=='app'
+ else:assert req.headers.get('authorization')=='Bearer synthetic-browser-session'
  if path=='shopping/profile':
   if req.method=='PUT':profile.update(req.post_data_json)
   data=profile
@@ -53,7 +59,7 @@ with sync_playwright() as p:
  page.route('**/*',static_route)
  page.route('**/api/v1/**',route_handler)
  errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
- page.goto('http://127.0.0.1:4179/#'+('invite=synthetic-browser-invitation-1234567890' if os.environ.get('UI_TEST_PRIVATE_INVITE')=='1' else 'token=synthetic-browser-session'))
+ page.goto('http://127.0.0.1:4179/#'+('invite=synthetic-browser-invitation-1234567890' if PRIVATE_INVITE else 'token=synthetic-browser-session'))
  expect(page.get_by_role('heading',name='Tu casa, en orden.')).to_be_visible()
  assert '#' not in page.url
  assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
