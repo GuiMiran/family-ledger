@@ -6,10 +6,10 @@
   "project": {
     "name": "Family Ledger",
     "repository": "https://github.com/GuiMiran/family-ledger",
-    "version": "0.7.0"
+    "version": "0.8.0"
   },
   "scope": {
-    "objective": "Let each family decide about AI and bound its monthly spending before any provider is connected.",
+    "objective": "Show each family exactly what would leave for AI and keep personal data at home before any provider is connected.",
     "behaviors": [
       "Load the authenticated family profile or an empty onboarding state.",
       "Configure name, postcode, selected stores and basket for that family.",
@@ -20,7 +20,8 @@
       "Summarize confirmed stored receipts without claiming measured savings or physical stock.",
       "List unrecognized lines of confirmed receipts and resolve them once per family, store and printed text.",
       "Invite, renew and remove personal links from the administrator session; keep device sessions in an HttpOnly cookie.",
-      "Keep AI off without a provider, operator switch and family permission; reserve the maximum cost before any call."
+      "Keep AI off without a provider, operator switch and family permission; reserve the maximum cost before any call.",
+      "Filter doubtful texts whole, preview the exact remaining content and reject an approval if anything changed; send nothing."
     ],
     "exclusions": [
       "Reconstrucción aislada NOT_TESTED; sin nivel organizativo G1–G5",
@@ -32,20 +33,20 @@
     "owner": "GuiMiran"
   },
   "authorization": {
-    "source": "Project coordinator asked for this phase with limits of 1 and 5 dollars; the owner merged the 704 specification (PR 11) but has not expressly approved this code or the limits.",
+    "source": "Project coordinator asked for this phase without a provider, spending or production release; the owner merged the 704 specification (PR 11) but has not expressly approved this code.",
     "allowedActions": [
       "Implementación en rama y PR revisable",
       "Pruebas sintéticas y consulta de escaparates públicos",
       "Documentación y trazabilidad",
       "Trabajo delegado autorizado previamente"
     ],
-    "executionPolicy": "Reviewable pull request only; merge and deployment belong to the owner. Three additive tables; no provider, external calls or private data."
+    "executionPolicy": "Reviewable pull request only; merge and deployment belong to the owner. No schema change; no provider, external calls or private data."
   },
   "baseline": {
-    "commit": "1855e29661c9dfe8358d154954c76a7e9cf2e296",
-    "snapshotRef": "docs/brownfield/ai-controls-baseline.json",
-    "snapshotSha256": "dfb73fb0369af2196fbb6aeede09fc0f6eb076af3d06e1268ebf5210ee2b86b6",
-    "workingTreeDeltaRef": "specs/706-ai-permission-budget/spec.md",
+    "commit": "7507f837964bf3a6bdf3a637795dca72a68fa136",
+    "snapshotRef": "docs/brownfield/ai-preview-baseline.json",
+    "snapshotSha256": "75c127a9ac1913b29ccf91c3ffa7f2de3f73a2be68fe4e9350e40f3bbee752a1",
+    "workingTreeDeltaRef": "specs/707-ai-preview-filter/spec.md",
     "limitations": [
       "Historical metadata/report text was privacy-redacted under owner instruction; not original byte-exact evidence.",
       "This patch does not remove data from old Git commits or archived copies."
@@ -235,7 +236,7 @@
   "review": {
     "reviewer": null,
     "reviewedRevision": null,
-    "scope": "AI permission and spending control 0.7.0; pending owner and independent review.",
+    "scope": "AI filter and preview 0.8.0; pending owner and independent review.",
     "decision": "pending_owner_review",
     "recordRef": null
   }

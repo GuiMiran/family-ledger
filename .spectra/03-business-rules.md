@@ -26,3 +26,5 @@
 - BR-017 MUST: La IA exige a la vez proveedor instalado, servicio encendido por el operador y permiso vigente de la familia; todo empieza apagado. Solo la sesión de administración activa, con la versión vigente del aviso. Cualquier persona de la familia puede apagarla, y al hacerlo se borran las propuestas sin confirmar. AC-020.
 
 - BR-018 MUST: Límites por mes natural UTC, por familia y para todo el servicio; iniciales de 1 $ y 5 $. Se reserva el coste máximo antes de cada consulta y solo baja al conocer el uso real. Un resultado desconocido cuenta entero. Un límite no válido apaga la IA. AC-021.
+
+- BR-019 MUST: Solo puede salir hacia la IA el texto de una duda propia, confirmada y sin propuesta, y hasta 8 nombres de productos visibles parecidos. Un texto o nombre con posibles datos personales, o de más de 120 caracteres, se excluye entero. Máximo 40 textos por consulta. AC-022.

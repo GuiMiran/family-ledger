@@ -60,3 +60,5 @@ Productos por reconocer 0.5.0: la familia dice qué es cada línea desconocida y
 Acceso de la familia 0.6.0: cada persona entra tocando su propio enlace, sin contraseña, y sigue dentro al recargar. Quien administra invita y quita accesos desde su perfil. Ver [operación y límites](docs/operations/family-access.md).
 
 Permiso y gasto de la IA 0.7.0: controles previos a conectar Claude. Todavía no hay ninguna IA conectada. Ver [operación y límites](docs/operations/ai-controls.md).
+
+Vista previa de la IA 0.8.0: filtro de datos personales y pantalla con los textos exactos que saldrían. Todavía no se envía nada. Ver [operación y límites](docs/operations/ai-controls.md).

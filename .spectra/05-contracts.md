@@ -18,3 +18,5 @@
 - OP-011 MUST · Gestionar accesos: PRE sesión de administración; POST listar, invitar, renovar enlace o quitar, con efecto inmediato en enlaces y sesiones; ERROR 403 sin administración, 404 si la persona es de otra familia y 409 al superar 20 personas o cambiar el acceso de administración. AC-019.
 
 - OP-012 MUST · Permiso de IA: PRE familia autenticada; POST consulta o cambio del permiso y uso del mes, sin contactar con ningún proveedor; ERROR 403 al activar sin sesión de administración y 409 si la IA no está disponible o el aviso no es el vigente. US-013; AC-020.
+
+- OP-013 MUST · Vista previa de la IA: PRE familia autenticada con permiso vigente; POST textos, nombres, exclusiones con motivo y huella, sin escribir, reservar, registrar ni enviar nada; ERROR 409 si la IA está apagada o no disponible. US-014; AC-022.

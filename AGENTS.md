@@ -46,3 +46,6 @@ Contrato specs/705-family-access/spec.md. Enlaces por persona y sesión en cooki
 
 ## Permiso y gasto de la IA 0.7.0
 Contrato specs/706-ai-permission-budget/spec.md. app/application/ai_settings.py, app/application/ai_budget.py, app/api/ai_settings.py y web/src/ai.tsx; pruebas en tests/test_ai_settings.py, tests/test_ai_budget.py, tests/test_postgres.py y scripts/verify_access_ui.py. No hay proveedor de IA: la app publicada no puede activarla ni gastar. Toda llamada futura debe reservar antes y liquidar después, fuera de una transacción abierta. Si cambian el proveedor o los datos enviados, subir la versión del aviso en servidor y pantalla. Leer docs/operations/ai-controls.md.
+
+## Filtro y vista previa de la IA 0.8.0
+Contrato specs/707-ai-preview-filter/spec.md. app/domain/ai_privacy.py, app/application/ai_preview.py, app/api/ai_preview.py y web/src/ai.tsx; pruebas en tests/test_ai_preview.py, tests/test_postgres.py y scripts/verify_access_ui.py. No hay ruta ni botón de envío. Todo envío futuro debe usar solo el resultado de ai_preview.approve, con una reserva de gasto confirmada, y nunca los identificadores de la base de datos. No registrar textos. El filtro no detecta nombres de persona: no afirmar lo contrario. Leer docs/operations/ai-controls.md.

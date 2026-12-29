@@ -18,3 +18,5 @@
 - US-012 MUST: Como persona de la familia quiero entrar tocando mi propio enlace, sin contraseña, y seguir dentro al recargar; como responsable quiero invitar y quitar el acceso de cada persona. AC-019. Contrato 705.
 
 - US-013 MUST: Como familia quiero decidir si se usa la IA, sabiendo antes qué datos salen, quién los recibe y cuánto se puede gastar, y apagarla cuando quiera. AC-020. Contrato 706.
+
+- US-014 MUST: Como familia quiero ver los textos y nombres de productos exactos que saldrían hacia la IA, y quitar los que quiera, antes de enviar nada. AC-022. Contrato 707.
