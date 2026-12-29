@@ -6,7 +6,7 @@ on:
 permissions:
   contents: read
 env:
-  QA_COMMIT: d3a3dce78667967bbd3b815b6985b35c38291909
+  QA_COMMIT: bdf4c6124ef1e0bf28c6239a5c42c3fdeee2982d
 jobs:
   gate:
     name: QA gate

@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client';
 import './style.css';
 import {Icon,BottomNav,Home,Pantry,Capture,Menus,Savings,type View,type Receipt,type Purchase,type Analytics,type Api} from './mobile';
 import {Review,type Doubt} from './review';
-import {Access,RegisterHome,Welcome,type Member} from './access';
+import {Access,CreateHome,Welcome,type Member} from './access';
 import { Homes } from './homes';
 import {AiPermission} from './ai';
 
@@ -13,15 +13,15 @@ const accessFragment = new URLSearchParams(window.location.hash.slice(1));
 let invitation = accessFragment.get('token');
 let member: Member|null = null;
 let privateInvite = accessFragment.get('invite');
-accessFragment.delete('token');accessFragment.delete('invite');
+const signup=accessFragment.get('casa');
+accessFragment.delete('token');accessFragment.delete('invite');accessFragment.delete('casa');
 if (window.location.hash) window.history.replaceState(null, '', window.location.pathname + window.location.search);
 const request:Api=async(path,method='GET',body,extraHeaders={})=>{
  const form=body instanceof FormData;
  const response=await fetch('/api/v1/'+path,{method,headers:{...(invitation?{Authorization:`Bearer ${invitation}`}:{'X-Family-Ledger':'app'}),...(body&&!form?{'Content-Type':'application/json'}:{}),...extraHeaders},body:body?(form?body:JSON.stringify(body)):undefined,cache:'no-store',credentials:invitation?'omit':'same-origin'});
  if(!response.ok){
   if(response.status===401||response.status===403){window.dispatchEvent(new Event('family-session-expired'));throw new Error('Tu acceso ya no está activo.');}
-  if(path==='access/home')throw new Error(response.status===409?'Tu casa ya está creada. Vuelve a tocar tu enlace.':'No se ha podido guardar. Puedes reintentar.');
-  if(path.startsWith('access/homes'))throw new Error(response.status===404?'Esa casa ya no está en la lista.':response.status===409?'Ya hay 20 casas.':'No se ha podido completar. Puedes reintentar.');
+  if(path.startsWith('access/homes'))throw new Error(response.status===404?'Esa casa ya no está en la lista.':'No se ha podido completar. Puedes reintentar.');
   if(path.startsWith('access/'))throw new Error(response.status===404?'Esa persona ya no está en la lista.':response.status===409?'Ya hay 20 personas. Quita una para invitar a otra.':'No se ha podido completar. Puedes reintentar.');
   if(path==='ai/settings')throw new Error(response.status===409?'El aviso ha cambiado o la IA no está disponible. Actualiza la app.':'No se ha podido guardar. Puedes reintentar.');
   if(path==='product-suggestions/preview')throw new Error(response.status===409?'La IA está apagada. Se activa desde el perfil.':'No se ha podido preparar. Puedes reintentar.');
@@ -185,7 +185,7 @@ function App(){
  if(expired)return <Welcome title={left?'Hasta pronto':undefined} message={left?'Has salido de este dispositivo. Para volver, toca tu enlace.':'Tu acceso ya no está activo. Pide un enlace nuevo a quien te invitó.'}/>;
  return <div className="family-app"><header className="family-header"><button className="logo" onClick={()=>navigate('home')} aria-label="Family Ledger, inicio"><span className="brand-mark small">f<span>·</span></span><span>Family Ledger<small>UN POCO MÁS DE CALMA</small></span></button><button className={'profile-button '+(view==='profile'?'active':'')} onClick={()=>navigate('profile')} aria-label="Perfil de mi familia"><Icon name="user" size={20}/><span>{profile?.family_name||'Mi familia'}</span></button></header><main className="mobile-main">
  {error&&<div className="alert" role="alert">{error}<button className="text-action" disabled={loading} onClick={()=>void reload()}>Actualizar datos</button></div>}
- {greeting&&member&&!member.operator&&view==='home'&&<div className="notice greeting" role="status"><strong>Hola, {member.name}. {registered?'Tu casa ya está creada.':'Ya estás dentro.'}</strong> {registered?'Invita a los tuyos desde tu perfil, arriba a la derecha. ':''}La próxima vez toca el mismo enlace.<button className="text-action" onClick={()=>setGreeting(false)}>Entendido</button></div>}
+ {greeting&&member&&!member.operator&&view==='home'&&<div className="notice greeting" role="status"><strong>Hola, {member.name}. {registered?'Tu casa ya está creada.':'Ya estás dentro.'}</strong> {registered?'Invita a los tuyos desde tu perfil, arriba a la derecha. ':''}{registered?'':'La próxima vez toca el mismo enlace.'}<button className="text-action" onClick={()=>setGreeting(false)}>Entendido</button></div>}
  {view==='home'&&<Home doubts={doubts?.total||0} analytics={analytics} receipts={receipts} onNavigate={navigate} loading={loading}/>}
  {view==='review'&&<Review doubts={doubts?.items??null} total={doubts?.total||0} api={request} onResolved={reload}/>}
  {view==='pantry'&&<Pantry items={inventory} loading={loading}/>}
@@ -219,12 +219,18 @@ async function start(){
   const session=await ask('session');
   if(session.ok)member=(await session.json()).member;
   else if(session.status!==401)throw new Error();
+  else if(signup){
+   // Whoever is already inside keeps their home; only a new person creates one.
+   const response=await ask('signup/check',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({invitation:signup})});
+   if(response.ok)return root.render(<CreateHome secret={signup} onDone={next=>{member=next;justEntered=registered=true;root.render(<App/>);}}/>);
+   if(response.status>=500)throw new Error();
+   message=response.status===429?'Espera un minuto y vuelve a tocar el enlace.':'Este enlace ya no sirve para crear casas. Pide otro a quien te lo envió.';
+  }
   else if(justEntered)message='Tu navegador no ha guardado el acceso. Abre el enlace en Chrome o Safari, fuera del modo privado.';
  }catch{return root.render(<Welcome message="No hemos podido abrir tu familia." onRetry={()=>void start()}/>);}
- if(member?.setup)return root.render(<RegisterHome member={member} api={request} onDone={next=>{member=next;justEntered=registered=true;root.render(<App/>);}}/>);
  root.render(member?<App/>:<Welcome message={message}/>);
 }
 // Opening a link in a tab that already shows the app only changes the fragment.
-window.addEventListener('hashchange',()=>{if(/[#&](invite|token)=/.test(window.location.hash))window.location.reload();});
+window.addEventListener('hashchange',()=>{if(/[#&](invite|token|casa)=/.test(window.location.hash))window.location.reload();});
 void start();
 if('serviceWorker' in navigator) window.addEventListener('load',()=>{navigator.serviceWorker.register('/sw.js').catch(()=>{});});

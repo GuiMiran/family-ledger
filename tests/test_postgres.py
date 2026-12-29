@@ -306,14 +306,16 @@ def test_postgres_closing_a_home_beats_simultaneous_entries_and_invites(pg_app, 
         return client, client.post("/api/v1/access/exchange", json={"invitation": value}).status_code
 
     admin = enter(code)[0]
+    shared = admin.post("/api/v1/access/signup-link").json()["invitation"]
     for number in range(5):
-        made = admin.post("/api/v1/access/homes", json={"owner": f"Owner {number}"}).json()
-        owner = enter(made["invitation"])[0]
+        owner = TestClient(api, base_url="https://testserver", headers={"X-Family-Ledger": "app"})
+        made = owner.post("/api/v1/access/signup", json={"invitation": shared, "name": "Owner", "home": f"Home {number}"}).json()
+        home_id = next(row["id"] for row in admin.get("/api/v1/access/homes").json()["homes"] if row["name"] == f"Home {number}")
         person = owner.post("/api/v1/access/members", json={"name": "Person"}).json()["invitation"]
         with ThreadPoolExecutor(max_workers=6) as workers:
             entries = [workers.submit(enter, value) for value in (person, made["invitation"], person)]
             invites = [workers.submit(owner.post, "/api/v1/access/members", json={"name": "Late"}) for _ in range(2)]
-            assert workers.submit(admin.delete, f"/api/v1/access/homes/{made['home']['id']}").result().status_code == 204
+            assert workers.submit(admin.delete, f"/api/v1/access/homes/{home_id}").result().status_code == 204
         for client, status in (entry.result() for entry in entries):
             assert status in (200, 401)
             assert client.get("/api/v1/receipts").status_code == 401
@@ -383,3 +385,55 @@ def test_postgres_two_equal_sends_make_one_call(pg_app, monkeypatch):
     with app.state.sessions() as session:
         assert list(session.scalars(select(AICall.status))) == ["settled"]
     app.state.engine.dispose()
+
+
+def test_postgres_simultaneous_registrations_never_pass_the_limit(pg_app, monkeypatch):
+    import hashlib
+    import time
+    from app.infrastructure.db.orm import AccessSession, Family, FamilyHome
+    _, family_id = pg_app
+    code = "synthetic-postgres-operator-link-1234567890"
+    monkeypatch.setenv("FAMILY_INVITE_SHA256", hashlib.sha256(code.encode()).hexdigest())
+    monkeypatch.setenv("FAMILY_INVITE_EXPIRES_AT", str(time.time() + 600))
+    monkeypatch.setenv("FAMILY_BOOTSTRAP_ID", str(family_id))
+    api = create_app(URL, SECRET)
+
+    def phone():
+        return TestClient(api, base_url="https://testserver", headers={"X-Family-Ledger": "app"})
+
+    admin = phone()
+    assert admin.post("/api/v1/access/exchange", json={"invitation": code}).status_code == 200
+    with ThreadPoolExecutor(max_workers=4) as workers:
+        answers = list(workers.map(lambda _: admin.post("/api/v1/access/signup-link"), range(4)))
+    assert {answer.status_code for answer in answers} == {201}
+    shared = admin.post("/api/v1/access/signup-link").json()["invitation"]
+    with api.state.sessions() as session:
+        before = session.scalar(select(func.count()).select_from(Family))
+
+    def register(number):
+        return phone().post("/api/v1/access/signup", json={"invitation": shared, "name": "P", "home": f"H{number}"}).status_code
+
+    with ThreadPoolExecutor(max_workers=8) as workers:
+        statuses = list(workers.map(register, range(26)))
+    assert sorted(set(statuses)) == [201, 409] and statuses.count(201) == 20
+    with api.state.sessions() as session:
+        assert session.scalar(select(func.count()).select_from(FamilyHome)) == 20
+        assert session.scalar(select(func.count()).select_from(Family)) == before + 20
+        assert session.scalar(select(func.count()).select_from(AccessSession)) == 21
+    api.state.engine.dispose()
+
+
+def test_postgres_family_lock_does_not_deadlock_with_someone_entering(pg_app):
+    """Entering holds the person and may need the family's key; closing holds the family and then wants the person."""
+    from sqlalchemy import text
+    from app.application import family_access
+    app, family_id = pg_app
+    with app.state.sessions.begin() as closing:
+        family_access.lock_family(closing, family_id)
+        with app.state.sessions.begin() as entering:
+            entering.execute(text("SET LOCAL lock_timeout = '2s'"))
+            entering.execute(text("SELECT 1 FROM families WHERE id = :id FOR KEY SHARE"), {"id": family_id})
+        with app.state.sessions() as other:  # Two access changes still exclude each other.
+            other.execute(text("SET LOCAL lock_timeout = '200ms'"))
+            with pytest.raises(Exception, match="lock timeout"):
+                family_access.lock_family(other, family_id)

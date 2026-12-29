@@ -6,7 +6,7 @@
   "project": {
     "name": "Family Ledger",
     "repository": "https://github.com/GuiMiran/family-ledger",
-    "version": "0.12.0"
+    "version": "0.13.0"
   },
   "scope": {
     "objective": "Let each family send the product texts it reviewed to Claude and confirm every proposal, delivered switched off.",
@@ -21,9 +21,9 @@
       "List unrecognized lines of confirmed receipts and resolve them once per family, store and printed text.",
       "Invite, renew and remove personal links from the administrator session; keep device sessions in an HttpOnly cookie.",
       "Keep AI off without a provider, operator switch and family permission; reserve the maximum cost before any call.",
-      "Create, list, renew and close separate homes from the operator session without showing their purchases or people.",
+      "List, renew and close separate homes from the operator session without showing their purchases or people.",
       "Filter doubtful texts whole, preview the exact remaining content and reject an approval if anything changed; send nothing.",
-      "Let only the person in charge name a pending home, once, on first entry.",
+      "Create a home only with the current shared beta link, which opens no existing home and can be changed or turned off.",
       "Send only approved texts in one reserved call, validate the answer whole and store proposals that a person must confirm; without its own key nothing is sent."
     ],
     "exclusions": [
@@ -46,9 +46,9 @@
     "executionPolicy": "Reviewable pull request only; merge and deployment belong to the owner. No schema change; no key, real provider call or private data."
   },
   "baseline": {
-    "commit": "b0049d543f2306e14aed9c5f34aea344f10b8ca6",
+    "commit": "5b859dc6689d442c1ad6a69fefd5c7a2f223e6b2",
     "snapshotRef": "docs/brownfield/claude-proposals-baseline.json",
-    "snapshotSha256": "e6ccf5e134a936995fbd48af8acbfeaa0b54e3efbc986de643ead8141018c760",
+    "snapshotSha256": "65e606dd5ea413f16da5ecaac119a00bcbffea21c01993b1877bb8d43d99dad3",
     "workingTreeDeltaRef": "specs/710-claude-proposals/spec.md",
     "limitations": [
       "Historical metadata/report text was privacy-redacted under owner instruction; not original byte-exact evidence.",
@@ -239,7 +239,7 @@
   "review": {
     "reviewer": null,
     "reviewedRevision": null,
-    "scope": "Claude proposals 0.12.0, switched off; pending owner and independent review.",
+    "scope": "Claude proposals 0.13.0, switched off; pending owner and independent review.",
     "decision": "pending_owner_review",
     "recordRef": null
   }

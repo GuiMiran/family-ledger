@@ -336,10 +336,19 @@ class AccessSession(TimestampMixin, Base):
 
 # @spectra BR-020
 class FamilyHome(TimestampMixin, Base):
-    """A family created by the operator, and the person who administers it."""
+    """A family registered from the shared link, and the person who administers it."""
     __tablename__ = "family_homes"
     family_id: Mapped[uuid.UUID] = mapped_column(GUID, ForeignKey("families.id"), primary_key=True)
     owner_id: Mapped[uuid.UUID] = mapped_column(GUID, ForeignKey("family_members.id"), unique=True)
+
+
+# @spectra BR-020
+class SignupLink(TimestampMixin, Base):
+    """The operator's only shared link. It registers new homes and opens no existing one."""
+    __tablename__ = "signup_links"
+    family_id: Mapped[uuid.UUID] = mapped_column(GUID, ForeignKey("families.id"), primary_key=True)
+    link_sha256: Mapped[str] = mapped_column(String(64), unique=True)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 
 
 # @spectra BR-017

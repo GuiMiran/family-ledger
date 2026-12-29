@@ -1,6 +1,6 @@
-# Acceso de la familia (0.6.0 a 0.11.0)
+# Acceso de la familia (0.6.0 a 0.12.0)
 
-Contratos: [specs/705-family-access](../../specs/705-family-access/spec.md), [specs/708-family-homes](../../specs/708-family-homes/spec.md) y [specs/709-self-registered-homes](../../specs/709-self-registered-homes/spec.md).
+Contratos: [specs/705-family-access](../../specs/705-family-access/spec.md), [specs/708-family-homes](../../specs/708-family-homes/spec.md) y [specs/710-beta-signup](../../specs/710-beta-signup/spec.md).
 
 ## Uso
 1. Quien administra abre el enlace del operador y entra en su perfil, arriba a la derecha.
@@ -10,17 +10,21 @@ Contratos: [specs/705-family-access](../../specs/705-family-access/spec.md), [sp
 
 Un enlace sin abrir caduca a los 30 días. Una sesión se cierra tras 180 días sin uso.
 
-## Otra casa para otra familia
-1. Con el enlace del operador, en el perfil, baja a «Otras casas».
-2. Escribe para quién es, pulsa «Crear enlace para otra casa» y envíalo. Usa un enlace por familia.
-3. Esa persona lo abre, pone nombre a su casa y entra. Está vacía. Después invita a los suyos desde su perfil. El nombre no se puede cambiar desde la app.
-4. «Quitar» deja sin acceso a toda la casa y borra a las personas invitadas; las compras se conservan. «Nuevo enlace» se lo devuelve solo a quien la lleva, que tendrá que invitar de nuevo.
+## Beta: que cada familia cree su casa
+1. Con el enlace del operador, en el perfil, baja a «Beta» y pulsa «Crear enlace de la beta».
+2. Envía el mismo enlace a todos. Caduca a los 30 días.
+3. Cada persona lo abre, escribe su nombre y el de su casa, y entra. Está vacía. Debe guardar su enlace personal para volver a entrar o usar otro móvil.
+4. Después invita a los suyos desde su perfil.
+
+«Cambiar enlace» y «Apagar enlace» impiden crear más casas con el anterior; las creadas siguen igual. En la lista, «Quitar» deja sin acceso a toda una casa y borra a las personas invitadas; las compras se conservan. «Nuevo enlace» da otro enlace personal a quien la lleva, por si perdió el suyo.
+
+Quien reciba el enlace de beta reenviado puede crear una casa vacía, nunca ver otra. Hay un máximo de 20 casas, y las cerradas también cuentan.
 
 En la app, el operador no ve las compras ni las personas de otras casas. Quien tenga acceso al servidor o a la base de datos sí puede leerlas.
 
 ## Antes de publicar en producción
 - El enlace del operador (`FAMILY_INVITE_SHA256`, `FAMILY_INVITE_EXPIRES_AT`, `FAMILY_BOOTSTRAP_ID`) da administración. Si se ha compartido con alguien, cámbialo antes de publicar. Cambiarlo cierra las sesiones que abrió, pero no las de las personas invitadas.
-- `init-db` añade las tablas `family_members` y `access_sessions` sin tocar las demás, y desde 0.9.0 `family_homes`. Integración y producción lo ejecutan antes de cada despliegue.
+- `init-db` añade las tablas `family_members` y `access_sessions` sin tocar las demás, desde 0.9.0 `family_homes` y desde 0.12.0 `signup_links`. Integración y producción lo ejecutan antes de cada despliegue.
 
 ## Límites
 - Quien reciba el enlace de otra persona puede entrar con él. El perfil muestra cuántos dispositivos usa cada una y cuándo fue la última vez.

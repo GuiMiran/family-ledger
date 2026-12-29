@@ -1,11 +1,11 @@
 # Evidencia
 
-**Estado: candidata, pendiente de revisión del responsable e independiente.** Base `b0049d5` (0.11.0). Se programó sobre `4a4242c` y las comprobaciones se repitieron al pasar a la base actual. Comprobaciones locales del 2026-12-29 con Python 3.12, `anthropic` 2.25.0, PostgreSQL desechable y datos sintéticos. **No se ha hecho ninguna llamada a Claude ni se ha usado ninguna clave real.**
+**Estado: candidata, pendiente de revisión del responsable e independiente.** Base `5b859dc` (0.12.0). Se programó sobre `4a4242c` y las comprobaciones se repitieron al pasar a la base actual. Comprobaciones locales del 2026-12-29 con Python 3.12, `anthropic` 2.25.0, PostgreSQL desechable y datos sintéticos. **No se ha hecho ninguna llamada a Claude ni se ha usado ninguna clave real.**
 
 | Comprobación | Resultado |
 |---|---|
 | Rojo inicial | `pytest tests/test_ai_suggestions.py`: no se podía importar, porque los módulos no existían. No hubo rojo prueba a prueba. La prueba nueva de PostgreSQL no se ejecutó en rojo |
-| Suite completa con PostgreSQL | `TEST_DATABASE_URL=… pytest -q`: 561 superadas y 1 omitida (OCR real, sin Tesseract local). Antes hubo un fallo intermitente ajeno, explicado abajo |
+| Suite completa con PostgreSQL | `TEST_DATABASE_URL=… pytest -q`: 567 superadas y 1 omitida (OCR real, sin Tesseract local). Antes hubo un fallo intermitente ajeno, explicado abajo |
 | Navegador contra servidor real | `scripts/verify_access_ui.py`: enviar lo marcado, ver una propuesta y un «no lo sabe», y confirmar con un toque. Claude se sustituye por un doble local |
 | Navegador con API simulada | `scripts/verify_mobile_ui.py`, con y sin `UI_TEST_PRIVATE_INVITE=1`: correcto; sin clave no aparece nada nuevo |
 | Spectra y baseline | `spectra validate` y `scripts/verify_adoption.py`: correctos; se mantienen los 2 huecos críticos y 2 mayores históricos |
@@ -27,7 +27,7 @@
 
 ## Fallo intermitente
 
-`test_postgres_closing_a_home_beats_simultaneous_entries_and_invites` falló en una suite completa anterior al cambio de base. Repetida sola con este cambio, falló 3 de 12 veces y después 0 de 12. En la base `4a4242c` no falló en 50 repeticiones. PostgreSQL registra un interbloqueo entre entrar con un enlace y cerrar la casa, en `app/application/family_access.py`, que este cambio no toca; la respuesta es un 503 que se puede reintentar. La causa está en ese código, pero no se ha podido reproducir en la base. No se ha corregido aquí ni se ha saltado la prueba.
+`test_postgres_closing_a_home_beats_simultaneous_entries_and_invites` falló en una suite completa anterior al cambio de base. Repetida sola con este cambio, falló 3 de 12 veces y después 0 de 12. En la base `4a4242c` no falló en 50 repeticiones. PostgreSQL registra un interbloqueo entre entrar con un enlace y cerrar la casa, en `app/application/family_access.py`, que este cambio no toca; la respuesta es un 503 que se puede reintentar. Lo corrige el PR 19, ya incluido en la base: con ella, la prueba pasó 12 de 12 veces.
 
 ## Límites
 
