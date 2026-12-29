@@ -343,3 +343,41 @@ def test_postgres_preview_offers_real_doubts_and_approves_them(pg_app, monkeypat
     with app.state.sessions() as session:
         assert [item.text for item in ai_preview.approve(session, family_id, shown["fingerprint"])] == ["SYNTHETIC"]
     app.state.engine.dispose()
+
+
+def test_postgres_two_equal_sends_make_one_call(pg_app, monkeypatch):
+    import time
+    from app.application import ai_settings
+    from app.domain.suggestions import Prepared, Reply, SuggestionProvider
+    from app.infrastructure.db.orm import AICall
+    calls = []
+
+    class Slow(SuggestionProvider):
+        def prepare(self, model, payload):
+            return Prepared({}, 1_000, 1_000)
+
+        def send(self, prepared):
+            calls.append(1)
+            time.sleep(0.2)
+            return Reply({"answers": [{"line": "L1", "product": None, "new_name": "Avena"}]}, 100, 100)
+    monkeypatch.setenv("PRODUCT_AI_ENABLED", "1")
+    _, family_id = pg_app
+    app = create_app(URL, SECRET, ai_provider=Slow())
+    with app.state.sessions.begin() as session:
+        ai_settings.change(session, family_id, True)
+    headers = {"Authorization": "Bearer " + issue_family_token(SECRET, family_id), "Idempotency-Key": "send"}
+    with TestClient(app) as client:
+        assert client.post("/api/v1/receipts", json=payload(), headers=headers).status_code == 201
+        shown = client.post("/api/v1/product-suggestions/preview", headers=headers).json()
+        body = {"fingerprint": shown["fingerprint"]}
+        def send(wait):
+            time.sleep(wait)
+            return client.post("/api/v1/product-suggestions", json=body, headers=headers).status_code
+        with ThreadPoolExecutor(max_workers=6) as workers:
+            codes = list(workers.map(send, [0, 0, 0, 0.05, 0.1, 0.4]))
+        assert codes.count(200) == 1 and set(codes) <= {200, 409, 423} and codes[-1] == 409
+        proposal = client.get("/api/v1/product-reviews", headers=headers).json()["items"][0]["proposal"]
+    assert calls == [1] and proposal == {"kind": "new", "name": "Avena"}
+    with app.state.sessions() as session:
+        assert list(session.scalars(select(AICall.status))) == ["settled"]
+    app.state.engine.dispose()
