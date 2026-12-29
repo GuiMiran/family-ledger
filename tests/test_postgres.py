@@ -139,3 +139,44 @@ def test_postgres_shopping_refresh_serializes_family_snapshot(pg_app):
     assert migrate_database(app.state.engine)['status']=='current'
     with app.state.sessions() as session:
         assert session.get(Family,family_id).name=='Synthetic PostgreSQL family'
+
+def _reviews(app, family_id, texts):
+    from app.infrastructure.db.orm import NormalizationReview
+    auth = {"Authorization": "Bearer " + issue_family_token(SECRET, family_id)}
+    body = payload()
+    body["total_amount"] = f"{10 * len(texts)}.00"
+    body["lines"] = [{**body["lines"][0], "line_number": i, "description": text} for i, text in enumerate(texts, 1)]
+    with TestClient(app) as client:
+        response = client.post("/api/v1/receipts", json=body, headers={**auth, "Idempotency-Key": "reviews"})
+        assert response.status_code == 201, response.text
+    with app.state.sessions() as session:
+        return auth, [str(x) for x in session.scalars(select(NormalizationReview.id).order_by(NormalizationReview.alias_text))]
+
+def test_postgres_concurrent_conflicting_reviews_have_one_winner(pg_app):
+    from app.infrastructure.db.orm import Product, ProductAlias, ProductPriceHistory
+    app, family_id = pg_app
+    auth, (review,) = _reviews(app, family_id, ["SYNTHETIC"])
+    def answer(index):
+        with TestClient(app) as client:
+            return client.post(f"/api/v1/product-reviews/{review}/resolve", headers=auth,
+                               json={"new_product": {"name": f"Synthetic {index}", "unit": "unit"}}).status_code
+    with ThreadPoolExecutor(max_workers=4) as workers:
+        codes = sorted(workers.map(answer, range(4)))
+    assert codes == [200, 409, 409, 409]
+    with app.state.sessions() as session:
+        for model in (Product, ProductAlias, ProductPriceHistory):
+            assert session.scalar(select(func.count()).select_from(model)) == 1
+
+def test_postgres_concurrent_reviews_share_one_new_product(pg_app):
+    from app.infrastructure.db.orm import Product, ProductAlias
+    app, family_id = pg_app
+    auth, reviews = _reviews(app, family_id, ["ALPHA QX", "BETA ZW", "GAMMA KJ", "OMEGA TV"])
+    def answer(review):
+        with TestClient(app) as client:
+            return client.post(f"/api/v1/product-reviews/{review}/resolve", headers=auth,
+                               json={"new_product": {"name": "Synthetic shared", "unit": "unit"}}).status_code
+    with ThreadPoolExecutor(max_workers=4) as workers:
+        assert list(workers.map(answer, reviews)) == [200] * 4
+    with app.state.sessions() as session:
+        assert session.scalar(select(func.count()).select_from(Product)) == 1
+        assert session.scalar(select(func.count()).select_from(ProductAlias)) == 4
