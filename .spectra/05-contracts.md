@@ -8,7 +8,7 @@
 
 - OP-006 MUST · Configurar perfil: PRE familia autenticada; POST GET devuelve su perfil persistido o alta vacía, PUT valida zona y conserva sus propias preferencias; ERROR recogida/asesor sin configuración completa se rechazan antes de contactar fuentes. US-008; AC-014.
 
-- OP-007 MUST · Extraer foto: PRE familia autenticada/provisionada e imagen JPEG/PNG/WebP válida; POST borrador o error sanitizado con petición de nueva captura; sin escritura en BD. AC-016.
+- OP-007 MUST · Extraer foto: PRE familia autenticada/provisionada e imagen JPEG/PNG/WebP válida; POST borrador, aunque no cuadre, con las líneas no leídas aparte, o error sanitizado; sin escritura en BD. AC-016 y AC-026.
 
 - OP-008 MUST · Abrir invitación: PRE secreto válido vigente y familia provisionada; POST JWT de ocho horas y sesión de administración en cookie HttpOnly, sin escribir compras ni guardar secretos legibles por la página; ERROR rechazo uniforme, límite local de intentos y fallo cerrado sin configuración. AC-017.
 
@@ -24,5 +24,9 @@
 - OP-014 MUST · Gestionar beta y casas: PRE sesión del operador; POST crear, cambiar o apagar el enlace de beta, listar casas, renovar el enlace de quien la lleva o cerrar todos sus accesos a la vez; ERROR 403 sin sesión del operador y 404 si no es una casa creada así. US-015; AC-023.
 
 - OP-015 MUST · Crear mi casa: PRE enlace de beta vigente y dispositivo sin sesión; POST casa, persona, sesión y enlace personal en una transacción; quien la lleva puede pedir después otro enlace personal sin cerrar sus dispositivos; ERROR 401 con enlace no vigente, 409 si ya hay sesión o 20 casas, 422 si faltan nombres y 429 por exceso de intentos. US-015; AC-024.
+
+- OP-017 MUST · Avisar de repetidos: PRE familia autenticada, fecha y total; POST tickets propios con ambos iguales, sin escribir; ERROR 401 o 403. US-017; AC-027.
+
+- OP-018 MUST · Borrar ticket: PRE familia autenticada y ticket propio; POST ticket y todo lo derivado eliminados en una transacción, o nada; ERROR 404 si no existe o es de otra familia. US-017; AC-027.
 
 - OP-016 MUST · Enviar a la IA: PRE familia autenticada, clave propia instalada, servicio encendido, permiso vigente, contenido idéntico al mostrado y coste máximo reservado; POST una sola llamada sin reintentos, gasto liquidado y propuestas guardadas sin confirmar nada; ERROR 409 si está apagada, vacía o ha cambiado, 422 si no es válida o es demasiado grande, 423 si hay otra en curso, 429 si no cabe en el límite, 502 sin respuesta útil y 503 en pausa. US-016; AC-025.

@@ -11,7 +11,7 @@
 - US-008 MUST: Como familia nueva quiero configurar y editar mi propio nombre, zona, tiendas y cesta sin heredar preferencias ajenas ni una demostración. AC-014. Contrato de privacidad vigente.
 
 - US-009 MUST: Como familia quiero navegar Inicio, Despensa, Captura, Menús y Ahorro, con el comparador integrado y datos privados reales o estados vacíos honestos. AC-015.
-- US-010 MUST: Como familia quiero obtener un borrador desde una foto y revisar solo campos ambiguos antes de guardar una compra. AC-016.
+- US-010 MUST: Como familia quiero obtener un borrador desde una foto y corregir solo lo que se haya leído mal antes de guardar una compra. AC-016 y AC-026.
 
 - US-011 MUST: Como familia quiero decir qué producto es una línea que la app no reconoce para no volver a responderlo en esa tienda. AC-018. Resolución manual 0.5.0, sin IA.
 
@@ -22,5 +22,7 @@
 - US-014 MUST: Como familia quiero ver los textos y nombres de productos exactos que saldrían hacia la IA, y quitar los que quiera, antes de enviar nada. AC-022. Contrato 707.
 
 - US-015 MUST: Como persona que estrena la app quiero empezar creando mi casa desde el enlace de la beta, para usarla con mis propios datos; como operador quiero repartir un solo enlace y poder apagarlo. AC-023 y AC-024. Contratos 708 y 710.
+
+- US-017 MUST: Como familia quiero corregir un ticket mal leído, apuntar compras de cualquier tienda y borrar un ticket repetido o equivocado, para que mis gastos sean los reales. AC-026 y AC-027. Contrato 711.
 
 - US-016 MUST: Como familia quiero enviar los textos que he revisado y recibir propuestas que puedo aceptar con un toque, para reconocer productos con menos trabajo sin perder la decisión. AC-025. Contrato 710.

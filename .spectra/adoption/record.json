@@ -6,7 +6,7 @@
   "project": {
     "name": "Family Ledger",
     "repository": "https://github.com/GuiMiran/family-ledger",
-    "version": "0.13.0"
+    "version": "0.15.0"
   },
   "scope": {
     "objective": "Let each family send the product texts it reviewed to Claude and confirm every proposal, delivered switched off.",
@@ -24,6 +24,8 @@
       "List, renew and close separate homes from the operator session without showing their purchases or people.",
       "Filter doubtful texts whole, preview the exact remaining content and reject an approval if anything changed; send nothing.",
       "Create a home only with the current shared beta link, which opens no existing home and can be changed or turned off.",
+      "Return a draft with what could not be read, and confirm a receipt only when a person has made it add up.",
+      "Delete one own receipt with everything derived from it; warn, without blocking, when date and total repeat.",
       "Send only approved texts in one reserved call, validate the answer whole and store proposals that a person must confirm; without its own key nothing is sent."
     ],
     "exclusions": [
@@ -46,9 +48,9 @@
     "executionPolicy": "Reviewable pull request only; merge and deployment belong to the owner. No schema change; no key, real provider call or private data."
   },
   "baseline": {
-    "commit": "5b859dc6689d442c1ad6a69fefd5c7a2f223e6b2",
+    "commit": "6c3e729c53f9371561f4c30eb8c3eec62d4a8328",
     "snapshotRef": "docs/brownfield/claude-proposals-baseline.json",
-    "snapshotSha256": "65e606dd5ea413f16da5ecaac119a00bcbffea21c01993b1877bb8d43d99dad3",
+    "snapshotSha256": "3671f85013d5cbbb621318d3ff93d2e2e326b850590d35835272d8daf66fd71a",
     "workingTreeDeltaRef": "specs/710-claude-proposals/spec.md",
     "limitations": [
       "Historical metadata/report text was privacy-redacted under owner instruction; not original byte-exact evidence.",
@@ -239,7 +241,7 @@
   "review": {
     "reviewer": null,
     "reviewedRevision": null,
-    "scope": "Claude proposals 0.13.0, switched off; pending owner and independent review.",
+    "scope": "Claude proposals 0.15.0, switched off; pending owner and independent review.",
     "decision": "pending_owner_review",
     "recordRef": null
   }

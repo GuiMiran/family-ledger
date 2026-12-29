@@ -14,9 +14,10 @@ from app.domain.receipts.models import ParsedReceipt, FieldConfidence
 from app.infrastructure.db.orm import Receipt, ReceiptEvent, InventoryEntry
 
 
-def validated_receipt(value: ParsedReceipt) -> ParsedReceipt:
+def validated_receipt(value: ParsedReceipt, *, draft: bool = False) -> ParsedReceipt:
+    """A draft is only shown for correction, so its total may not match yet. Nothing else is relaxed."""
     parsed = value.model_copy(deep=True)
-    if not parsed.lines or len(parsed.lines) > 1000:
+    if (not parsed.lines and not draft) or len(parsed.lines) > 1000:
         raise ValueError("A receipt needs 1–1000 lines")
     if len({x.line_number for x in parsed.lines}) != len(parsed.lines):
         raise ValueError("Line numbers must be unique")
@@ -61,7 +62,7 @@ def validated_receipt(value: ParsedReceipt) -> ParsedReceipt:
                 fields.pop("total_vat", None)
         comparable = parsed.supermarket_key != "makro" or parsed.total_vat is not None
         difference = abs(expected - parsed.total_amount)
-        if expected < 0 or (comparable and difference > Decimal("0.05")):
+        if not draft and (expected < 0 or (comparable and difference > Decimal("0.05"))):
             raise ValueError("Receipt totals do not reconcile")
         if comparable and difference != 0:
             fields["total_amount"] = FieldConfidence(field_path="total_amount", confidence=0.5,

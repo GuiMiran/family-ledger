@@ -3,7 +3,7 @@
 **Creada**: 2026-12-29 · **Estado**: candidata, pendiente de revisión del responsable
 **Origen**: fase 3 de [704-ai-proposal-privacy-budget](../704-ai-proposal-privacy-budget/spec.md), fusionada por el responsable en el PR 11.
 **Autorización**: el coordinador del proyecto pidió programarla apagada, sin clave, sin envíos y sin gasto. No es una aprobación del responsable. Encenderla, añadir una clave o gastar es decisión suya.
-**Base**: family-ledger `5b859dc` (0.12.0)
+**Base**: family-ledger `6c3e729` (0.14.0)
 
 ## Alcance
 
@@ -41,7 +41,7 @@ Se programa el camino completo: la familia envía los textos que ha visto, Claud
 
 - **SC-001** Cada requisito tiene una prueba automática. Las de la petición usan la biblioteca real con un transporte simulado, sin red.
 - **SC-002** En PostgreSQL, dos envíos iguales simultáneos producen una sola llamada.
-- **SC-003** Sin clave, la app se comporta como la 0.12.0.
+- **SC-003** Sin clave, la app se comporta como la 0.14.0.
 
 ## Fuera de alcance
 

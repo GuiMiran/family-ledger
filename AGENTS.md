@@ -56,5 +56,8 @@ Contrato specs/707-ai-preview-filter/spec.md. app/domain/ai_privacy.py, app/appl
 ## Crear mi casa con el enlace de beta 0.12.0
 Contrato specs/710-beta-signup/spec.md, que sustituye el alta de la 709. Un solo enlace del operador (tabla signup_links, `#casa=`) permite crear casas nuevas y no abre ninguna existente; `CreateHome` en web/src/access.tsx y panel Beta en web/src/homes.tsx. No añadir registro sin ese enlace. Ningún nombre lo pone el operador.
 
-## Propuestas de Claude 0.13.0, apagadas
+## Corregir, apuntar y borrar tickets 0.14.0
+Contrato specs/711-correct-and-delete-receipts/spec.md. Editor en web/src/ticket.tsx; lectura genérica en app/infrastructure/parsers/generic.py, solo para el borrador de la foto; borrado en app/application/receipt_removal.py y app/api/receipt_removal.py; pruebas en tests/test_receipt_correction.py, tests/test_postgres.py y los recorridos de navegador. `validated_receipt(draft=True)` es solo para la extracción: guardar siempre usa el modo estricto. El borrado es definitivo. No afirmar precisión de lectura con fotos reales. Una tabla nueva que dependa de un ticket debe añadirse al borrado.
+
+## Propuestas de Claude 0.15.0, apagadas
 Contrato specs/710-claude-proposals/spec.md. app/domain/suggestions.py, app/infrastructure/claude_suggestions.py, app/application/ai_suggestions.py, app/api/ai_preview.py, web/src/ai.tsx y web/src/review.tsx; pruebas en tests/test_ai_suggestions.py, tests/test_postgres.py y scripts/verify_access_ui.py. Solo claude_suggestions.py importa anthropic y solo ai_suggestions.py envía. Una propuesta nunca confirma nada. No instalar PRODUCT_AI_API_KEY, llamar a Claude ni gastar sin permiso expreso del responsable; las pruebas usan un transporte simulado. No registrar textos ni respuestas. Leer docs/operations/ai-controls.md.

@@ -437,3 +437,26 @@ def test_postgres_family_lock_does_not_deadlock_with_someone_entering(pg_app):
             other.execute(text("SET LOCAL lock_timeout = '200ms'"))
             with pytest.raises(Exception, match="lock timeout"):
                 family_access.lock_family(other, family_id)
+
+
+def test_postgres_simultaneous_deletes_and_product_answers_do_not_break(pg_app):
+    app, family_id = pg_app
+    def auth(key="x"):
+        return {"Authorization": "Bearer " + issue_family_token(SECRET, family_id), "Idempotency-Key": key}
+    with TestClient(app, raise_server_exceptions=False) as client:
+        for turn in range(5):
+            receipt = client.post("/api/v1/receipts", json=payload(), headers=auth(f"delete-{turn}")).json()["id"]
+            found = client.get("/api/v1/product-reviews", headers=auth()).json()["items"]
+            def remove(_):
+                return client.delete(f"/api/v1/receipts/{receipt}", headers=auth()).status_code
+            def answer(_):
+                return client.post(f"/api/v1/product-reviews/{found[0]['id']}/resolve", headers=auth(),
+                                   json={"new_product": {"name": "Producto sintético", "unit": "unit"}}).status_code if found else 404
+            with ThreadPoolExecutor(max_workers=3) as workers:
+                jobs = [workers.submit(remove, 0), workers.submit(answer, 0), workers.submit(remove, 1)]
+                results = [job.result() for job in jobs]
+            assert sorted((results[0], results[2])) == [204, 404], results
+            assert results[1] in (200, 404), results
+    with app.state.sessions() as session:
+        for model in (Receipt, ReceiptLine, ReceiptSubmission, ReceiptEvent, InventoryEntry):
+            assert session.scalar(select(func.count()).select_from(model)) == 0

@@ -5,7 +5,7 @@ from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 from playwright.sync_api import sync_playwright, expect
 profile={'family_name':None,'postal_code':None,'preferred_stores':[],'basket':[],'club_memberships':[],'coupons_enabled':False,'max_age_hours':24,'max_budget':None}
-parsed={'supermarket_key':'generic','purchase_date':None,'total_amount':None,'total_vat':None,'total_discounts':'0','discount_lines_total':'0','lines':[{'line_number':1,'raw_text':'SYNTHETIC 2.50','description':'Producto sintético de prueba','quantity':'1','unit':'unit','unit_price':'2.50','line_total':'2.50','discount_amount':'0','confidence':0.8}], 'pending_fields':[{'field_path':'purchase_date','confidence':0},{'field_path':'total_amount','confidence':0},{'field_path':'lines[0].unit_price','confidence':0.4}], 'overall_confidence':0.5}
+parsed={'supermarket_key':'generic','purchase_date':None,'total_amount':None,'total_vat':None,'total_discounts':'0','discount_lines_total':'0','lines':[{'line_number':1,'raw_text':'SYNTHETIC 2.50','description':'Producto sintético de prueba','quantity':'1','unit':'unit','unit_price':'2.50','line_total':'2.50','discount_amount':'0','confidence':0.8}], 'pending_fields':[{'field_path':'purchase_date','confidence':0},{'field_path':'total_amount','confidence':0},{'field_path':'lines[0].line_total','confidence':0.4}], 'overall_confidence':0.5}
 Path(os.environ.get('UI_SCREENSHOT_DIR','/tmp')).mkdir(parents=True,exist_ok=True)
 PRIVATE_INVITE=os.environ.get('UI_TEST_PRIVATE_INVITE')=='1'
 calls=[]; saves=[]; answers=[]
@@ -43,11 +43,12 @@ def route_handler(route):
   data={'product':{'id':'x','name':(req.post_data_json.get('new_product') or products[0])['name'],'unit':'kg'},'resolved':1}
  elif path=='receipts/extract':
   assert 'multipart/form-data' in req.headers['content-type']
-  data={'parsed_receipt':parsed,'ocr':{'provider':'tesseract','confidence':None},'warnings':[]}
+  data={'parsed_receipt':parsed,'unread_lines':[{'description':'PRODUCTO ILEGIBLE','quantity':'2'}],'ocr':{'provider':'tesseract','confidence':None},'warnings':[]}
+ elif path.startswith('receipt-duplicates?'):data={'items':[]}
  elif path=='receipts':
   saves.append((req.headers['idempotency-key'],req.post_data_json))
   if len(saves)==1:return route.fulfill(status=503,json={'detail':'Synthetic temporary failure'})
-  data={'id':'synthetic-receipt','status':'pending_review','purchase_date':'2025-02-03','total_amount':'2.50','lines':parsed['lines']}
+  data={'id':'synthetic-receipt','status':'confirmed','purchase_date':'2025-02-03','total_amount':'5.70','lines':parsed['lines']}
  else:raise AssertionError(path)
  route.fulfill(json=data,headers={'Cache-Control':'no-store'})
 with sync_playwright() as p:
@@ -103,17 +104,28 @@ with sync_playwright() as p:
  expect(page.get_by_text('Tu cesta está vacía.',exact=False)).to_be_visible()
  page.get_by_role('button',name='Cámara',exact=True).click()
  page.get_by_label('Fotografiar o seleccionar ticket').set_input_files({'name':'synthetic.png','mimeType':'image/png','buffer':base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Wl6nE0AAAAASUVORK5CYII=')})
- expect(page.get_by_role('heading',name='Solo falta lo que falta.')).to_be_visible()
+ expect(page.get_by_role('heading',name='Corrige lo que falta.')).to_be_visible()
+ save_button=page.get_by_role('button',name='Guardar ticket',exact=True)
+ expect(page.get_by_text('No hemos podido leer el importe.')).to_be_visible()
+ expect(save_button).to_be_disabled()
+ page.get_by_label('Importe (€)').last.fill('3,20')
  page.get_by_label('Fecha de compra').fill('2025-02-03')
- page.get_by_label('Importe total (€)').fill('2.50')
+ page.get_by_label('Total pagado (€)').fill('6')
+ expect(page.get_by_text('Los productos suman 5,70')).to_contain_text('Faltan 0,30')
+ expect(save_button).to_be_disabled()
+ page.get_by_role('button',name='Usar 5,70').click()
+ expect(page.get_by_text('Los productos y el total cuadran.')).to_be_visible()
  page.screenshot(path=str(Path(os.environ.get('UI_SCREENSHOT_DIR','/tmp'))/'family-ui-capture-mobile.png'),full_page=True)
- page.get_by_role('button',name='Guardar para revisar',exact=True).click()
+ save_button.click()
  expect(page.get_by_role('alert')).to_be_visible()
- page.get_by_role('button',name='Reintentar guardado',exact=True).click()
- expect(page.get_by_role('heading',name='Ticket guardado para revisión')).to_be_visible()
+ save_button.click()
+ expect(page.get_by_role('heading',name='Ticket guardado',exact=True)).to_be_visible()
  assert len(saves)==2 and saves[0]==saves[1]
- assert saves[0][1]['pending_fields']==[{'field_path':'lines[0].unit_price','confidence':0.4}]
- assert saves[0][1]['purchase_date']=='2025-02-03' and saves[0][1]['total_amount']=='2.50'
+ sent=saves[0][1]
+ assert sent['pending_fields']==[] and sent['purchase_date']=='2025-02-03' and sent['total_amount']=='5.70'
+ assert [(x['line_number'],x['quantity'],x['line_total'],x['unit_price'],x['confidence']) for x in sent['lines']]==[(1,'1','2.50','2.50',1),(2,'2','3.20','1.6000',1)]
+ # One identity per submission: the uncertain retry asked for repeated receipts only once.
+ assert sum(c.startswith('receipt-duplicates?') for c in calls)==1
  assert calls.count('analytics')==1 and calls.count('inventory?limit=100')==1
  page.get_by_role('button',name='Despensa',exact=True).click()
  expect(page.get_by_text('Según compras confirmadas; consumo pendiente',exact=True)).to_be_visible()
@@ -129,4 +141,4 @@ with sync_playwright() as p:
  assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
  page.screenshot(path=str(Path(os.environ.get('UI_SCREENSHOT_DIR','/tmp'))/'family-ui-home-desktop.png'),full_page=True)
  browser.close()
- print(json.dumps({'result':'passed','scope':'synthetic Chromium UI interactions','widths':[390,1280],'save_retries_same_key_and_payload':True,'unknown_pending_retained':True,'runtime_errors':errors}))
+ print(json.dumps({'result':'passed','scope':'synthetic Chromium UI interactions','widths':[390,1280],'save_retries_same_key_and_payload':True,'unread_amount_blocks_saving':True,'runtime_errors':errors}))

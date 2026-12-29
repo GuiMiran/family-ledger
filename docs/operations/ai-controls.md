@@ -1,4 +1,4 @@
-# Controles de la IA (0.13.0)
+# Controles de la IA (0.15.0)
 
 Contratos: [permiso y gasto](../../specs/706-ai-permission-budget/spec.md), [filtro y vista previa](../../specs/707-ai-preview-filter/spec.md) y [propuestas de Claude](../../specs/710-claude-proposals/spec.md).
 
@@ -63,4 +63,4 @@ Para apagarla basta con quitar cualquiera de las dos variables y reiniciar. Una 
 
 ## Base de datos
 
-`init-db` añade `ai_settings`, `ai_budgets` y `ai_calls` sin tocar las demás tablas. Volver a 0.6.0 las deja sin uso. Las versiones 0.10.0 y 0.13.0 no cambian la base de datos: las propuestas usan una columna que ya existía.
+`init-db` añade `ai_settings`, `ai_budgets` y `ai_calls` sin tocar las demás tablas. Volver a 0.6.0 las deja sin uso. Las versiones 0.10.0 y 0.15.0 no cambian la base de datos: las propuestas usan una columna que ya existía.
