@@ -63,4 +63,6 @@ Permiso y gasto de la IA 0.7.0: controles previos a conectar Claude. Todavía no
 
 Una casa por familia 0.9.0: cada familia tiene sus datos y su propia administración. Desde 0.12.0 cada persona crea su casa al abrir el enlace de la beta. Ver [operación y límites](docs/operations/family-access.md).
 
+Tickets 0.14.0: lo mal leído se corrige en pantalla, se apuntan compras de cualquier tienda, se avisa de repetidos y se pueden borrar. Ver [foto y revisión](docs/operations/mobile-app-v0.4.md).
+
 Vista previa de la IA 0.10.0: filtro de datos personales y pantalla con los textos exactos que saldrían. Todavía no se envía nada. Ver [operación y límites](docs/operations/ai-controls.md).

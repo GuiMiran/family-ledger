@@ -55,3 +55,6 @@ Contrato specs/707-ai-preview-filter/spec.md. app/domain/ai_privacy.py, app/appl
 
 ## Crear mi casa con el enlace de beta 0.12.0
 Contrato specs/710-beta-signup/spec.md, que sustituye el alta de la 709. Un solo enlace del operador (tabla signup_links, `#casa=`) permite crear casas nuevas y no abre ninguna existente; `CreateHome` en web/src/access.tsx y panel Beta en web/src/homes.tsx. No añadir registro sin ese enlace. Ningún nombre lo pone el operador.
+
+## Corregir, apuntar y borrar tickets 0.14.0
+Contrato specs/711-correct-and-delete-receipts/spec.md. Editor en web/src/ticket.tsx; lectura genérica en app/infrastructure/parsers/generic.py, solo para el borrador de la foto; borrado en app/application/receipt_removal.py y app/api/receipt_removal.py; pruebas en tests/test_receipt_correction.py, tests/test_postgres.py y los recorridos de navegador. `validated_receipt(draft=True)` es solo para la extracción: guardar siempre usa el modo estricto. El borrado es definitivo. No afirmar precisión de lectura con fotos reales. Una tabla nueva que dependa de un ticket debe añadirse al borrado.

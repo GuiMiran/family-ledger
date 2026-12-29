@@ -19,3 +19,13 @@
 .ai-preview{margin:0 0 22px}.ai-preview fieldset{border:0;margin:20px 0 0;padding:0}.ai-preview legend,.ai-stays h3{font-size:17px;font-weight:700;margin:0;padding:0}.ai-preview .check{display:flex;align-items:center;gap:12px;min-height:48px;font-size:15px;border-bottom:1px solid var(--line)}.ai-preview .check input{width:22px;height:22px;flex:none}.ai-preview .check span,.ai-stays li{overflow-wrap:anywhere;min-width:0}.ai-stays{margin-top:20px}.ai-stays ul{margin:8px 0 0;padding-left:20px;display:grid;gap:8px;font-size:15px}.ai-preview>button{margin-top:16px}
 .welcome-form{display:grid;gap:18px;width:100%;margin-top:26px;text-align:left}.welcome-form .field{font-size:17px}.welcome-form .field input{font-size:18px}.welcome-form p{margin:0;font-size:16px}.welcome-form button{min-height:52px;font-size:17px}
 .access-own{border-top:1px solid var(--line);margin-top:20px;padding-top:6px}.access-own button{margin-top:12px}.welcome-form.access-panel{margin-top:26px}
+.by-hand{margin-top:12px;width:100%}
+.ticket-editor h3{font-size:18px;margin:24px 0 4px}.ticket-editor .field select{font-size:18px;padding:10px;width:100%;border-radius:10px;min-height:48px;background:white;border:1px solid var(--line)}
+.ticket-editor .section-copy{font-size:16px}.ticket-facts{display:grid;gap:14px;margin:18px 0}.ticket-facts .field,.ticket-row .field{max-width:none;min-width:0;margin:0}
+.ticket-row{border:0;border-bottom:1px solid #edf0e9;margin:0;padding:12px 0;min-width:0}.ticket-row:not(.open){display:grid;grid-template-columns:1fr auto;align-items:center;column-gap:12px}
+.ticket-row strong{font-size:16px;font-weight:500;color:#45583f;overflow-wrap:anywhere}.ticket-row small{display:block;font-size:14px;color:#66755e}.ticket-row:not(.open) .text-action{margin:0;grid-column:1/-1;justify-self:start}
+.ticket-row.open{display:grid;gap:12px;background:#f6f8f2;border:1px solid var(--line);border-radius:14px;padding:16px;margin:12px 0}.ticket-row.missing{border-color:#c98a5b}.ticket-row .hint{margin:0;font-size:15px;color:#8d4d35}
+.ticket-row.open .text-action{margin:0;justify-self:start}.ticket-pair{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:end}.add-row{width:100%;margin-top:12px}
+.ticket-check{margin:16px 0;font-size:16px}.ticket-check p{margin:0;color:#8d4d35}.ticket-check p.ok{color:var(--green)}.ticket-editor .access-confirm{font-size:16px}.ticket-editor .access-confirm button{flex:1 1 100%}
+.receipt-delete{padding-bottom:14px}.receipt-delete .access-confirm{font-size:15px}
+@media(min-width:700px){.ticket-facts{grid-template-columns:1fr 1fr}}

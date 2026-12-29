@@ -15,7 +15,7 @@
 
 - BR-012 MUST: Perfil nuevo sin CP, cesta ni tiendas; la familia los configura explícitamente. Recogida y asesor requieren configuración completa. Ejemplos sintéticos separados, nunca semillas productivas. AC-014.
 
-- BR-013 MUST: El OCR local valida imagen, tamaño, resolución, concurrencia y tiempo; no conserva el original ni consulta un proveedor externo. Una lectura no usable pide repetir la foto; no inventa líneas ni pide rehacer todo el ticket. AC-016.
+- BR-013 MUST: El OCR local valida imagen, tamaño, resolución, concurrencia y tiempo; no conserva el original ni consulta un proveedor externo. Una lectura sin productos pide repetir la foto o apuntar a mano; una lectura parcial es un borrador con lo que falta marcado. No inventa importes ni confirma por su cuenta. AC-016 y AC-026.
 
 - BR-014 MUST: Invitación operativa de alta entropía, hash y caducidad configurados; intercambio privado POST por JWT acotado a la familia preexistente. Sin registro público, salvo crear una casa nueva con el enlace de beta vigente, ni familia elegida por el cliente. Desde 0.6.0 abre además una sesión de administración, que se cierra al cambiar la invitación. AC-017.
 
@@ -30,3 +30,5 @@
 - BR-019 MUST: Solo puede salir hacia la IA el texto de una duda propia, confirmada y sin propuesta, y hasta 8 nombres de productos visibles parecidos. Un texto o nombre con posibles datos personales, o de más de 120 caracteres, se excluye entero. Máximo 40 textos por consulta. AC-022.
 
 - BR-020 MUST: Solo el enlace de beta vigente permite crear casas, hasta 20 en total. Lo crea, cambia o apaga la sesión del operador, caduca a los 30 días y no abre ninguna casa existente. Cada casa es una familia nueva y vacía, administrada por quien la crea, que solo gestiona los accesos de esa casa. El operador ve el nombre de la casa, quién la lleva y su último acceso, nunca compras ni personas invitadas. Cerrar una casa conserva sus datos. AC-023 y AC-024.
+
+- BR-022 MUST: Un ticket no se guarda como confirmado si productos, descuentos y total no cuadran; quien revisa corrige los datos. Una tienda sin formato propio se lee de forma genérica y todas sus líneas quedan por revisar. Un ticket con la misma fecha y total que otro de la casa se avisa, sin impedirlo. Cualquier persona de la casa puede borrar un ticket: es definitivo y retira sus líneas, despensa, dudas, precios, evento y envíos; los nombres aprendidos se conservan. AC-026 y AC-027.

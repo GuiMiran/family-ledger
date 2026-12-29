@@ -42,7 +42,7 @@ def receipt_view(receipt):
                       for x in sorted(receipt.lines, key=lambda row: row.line_number)]}
 
 def create_app(database_url=None, jwt_secret=None, *, initialize_schema=False, shopping_collector=None, ocr_provider=None, ai_provider=None):
-    api = FastAPI(title="Family Ledger API", version="0.12.0", description="Cada euro tiene un propósito.")
+    api = FastAPI(title="Family Ledger API", version="0.14.0", description="Cada euro tiene un propósito.")
     @api.middleware("http")
     async def private_cache_policy(request, call_next):
         response = await call_next(request)
@@ -156,10 +156,12 @@ def create_app(database_url=None, jwt_secret=None, *, initialize_schema=False, s
 
     @api.get("/api/v1/receipts")
     def list_receipts(family_id: uuid.UUID = Depends(current_family), session: Session = Depends(database),
-                      limit: int = Query(default=50, ge=1, le=100), offset: int = Query(default=0, ge=0)):
+                      limit: int = Query(default=50, ge=1, le=100), offset: int = Query(default=0, ge=0),
+                      newest: bool = False):
         require_family(session, family_id)
+        order = (Receipt.created_at.desc(), Receipt.id) if newest else (Receipt.created_at, Receipt.id)
         rows = session.execute(select(Receipt).where(Receipt.family_id == family_id)
-                 .order_by(Receipt.created_at, Receipt.id).limit(limit).offset(offset)).scalars().all()
+                 .order_by(*order).limit(limit).offset(offset)).scalars().all()
         return [receipt_view(row) for row in rows]
 
     @api.get("/api/v1/receipts/{receipt_id}")
@@ -198,6 +200,8 @@ def create_app(database_url=None, jwt_secret=None, *, initialize_schema=False, s
         return {"status": "ok"}
     from app.api.access import install_access_routes
     install_access_routes(api, database)
+    from app.api.receipt_removal import install_receipt_removal_routes
+    install_receipt_removal_routes(api, database)
     from app.api.dashboard import install_dashboard_routes
     install_dashboard_routes(api, database)
     from app.api.capture import install_capture_routes

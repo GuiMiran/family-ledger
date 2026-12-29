@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import './style.css';
-import {Icon,BottomNav,Home,Pantry,Capture,Menus,Savings,type View,type Receipt,type Purchase,type Analytics,type Api} from './mobile';
+import {Icon,BottomNav,Home,Pantry,Menus,Savings,type View,type Receipt,type Purchase,type Analytics,type Api} from './mobile';
+import {Capture} from './ticket';
 import {Review,type Doubt} from './review';
 import {Access,CreateHome,Welcome,type Member} from './access';
 import { Homes } from './homes';
@@ -25,7 +26,8 @@ const request:Api=async(path,method='GET',body,extraHeaders={})=>{
   if(path.startsWith('access/'))throw new Error(response.status===404?'Esa persona ya no está en la lista.':response.status===409?'Ya hay 20 personas. Quita una para invitar a otra.':'No se ha podido completar. Puedes reintentar.');
   if(path==='ai/settings')throw new Error(response.status===409?'El aviso ha cambiado o la IA no está disponible. Actualiza la app.':'No se ha podido guardar. Puedes reintentar.');
   if(path==='product-suggestions/preview')throw new Error(response.status===409?'La IA está apagada. Se activa desde el perfil.':'No se ha podido preparar. Puedes reintentar.');
-  if(path==='receipts/extract')throw new Error(response.status===413?'La foto supera el tamaño permitido. Haz otra con menor resolución.':response.status===415?'Usa una foto JPEG, PNG o WebP.':response.status===422?'No hemos podido leer el ticket con fiabilidad. Haz otra foto completa y bien iluminada.':'La lectura del ticket no está disponible ahora. Reintenta con la misma foto más tarde.');
+  if(method==='DELETE'&&path.startsWith('receipts/'))throw new Error(response.status===404?'Ese ticket ya no está. Actualiza los datos.':'No se ha podido borrar. Puedes reintentar.');
+  if(path==='receipts/extract')throw new Error(response.status===429?'Se está leyendo otra foto. Espera unos segundos y vuelve a intentarlo.':response.status===413?'La foto supera el tamaño permitido. Haz otra con menor resolución.':response.status===415?'Usa una foto JPEG, PNG o WebP.':response.status===422?'No hemos podido leer esta foto. Haz otra con el ticket completo y buena luz, o usa «Apuntar a mano».':'La lectura del ticket no está disponible ahora. Reintenta más tarde o usa «Apuntar a mano».');
   if(path.startsWith('product-reviews/'))throw new Error(response.status===409?'Este producto ya se guardó con otra respuesta. Actualiza los datos para ver la lista al día.':response.status===404?'Este producto ya no está disponible. Actualiza los datos y vuelve a elegir.':response.status===422?'Revisa el nombre del producto.':'No se ha podido guardar. Puedes reintentar sin volver a escribir.');
   throw new Error(response.status===422?'Revisa los campos y los importes: no hemos podido validar estos datos.':response.status===409?'El envío ya existe con otro contenido. Conserva este borrador y revisa el resultado antes de repetir.':'No hemos podido completar la consulta. Puedes reintentar sin perder este borrador.');
  }
@@ -170,7 +172,7 @@ function App(){
  const [greeting,setGreeting]=useState(justEntered);
  async function reload(){
   setLoading(true);setError('');
-  const results=await Promise.allSettled([request('receipts?limit=100'),request('inventory?limit=100'),request('analytics'),request('dashboard'),request('product-reviews?limit=100')]);
+  const results=await Promise.allSettled([request('receipts?limit=100&newest=true'),request('inventory?limit=100'),request('analytics'),request('dashboard'),request('product-reviews?limit=100')]);
   if(results[0].status==='fulfilled')setReceipts(results[0].value);
   if(results[1].status==='fulfilled')setInventory(results[1].value.items);
   if(results[2].status==='fulfilled')setAnalytics(results[2].value);
@@ -185,7 +187,7 @@ function App(){
  return <div className="family-app"><header className="family-header"><button className="logo" onClick={()=>navigate('home')} aria-label="Family Ledger, inicio"><span className="brand-mark small">f<span>·</span></span><span>Family Ledger<small>UN POCO MÁS DE CALMA</small></span></button><button className={'profile-button '+(view==='profile'?'active':'')} onClick={()=>navigate('profile')} aria-label="Perfil de mi familia"><Icon name="user" size={20}/><span>{profile?.family_name||'Mi familia'}</span></button></header><main className="mobile-main">
  {error&&<div className="alert" role="alert">{error}<button className="text-action" disabled={loading} onClick={()=>void reload()}>Actualizar datos</button></div>}
  {greeting&&member&&!member.operator&&view==='home'&&<div className="notice greeting" role="status"><strong>Hola, {member.name}. {registered?'Tu casa ya está creada.':'Ya estás dentro.'}</strong> {registered?'Invita a los tuyos desde tu perfil, arriba a la derecha. ':''}{registered?'':'La próxima vez toca el mismo enlace.'}<button className="text-action" onClick={()=>setGreeting(false)}>Entendido</button></div>}
- {view==='home'&&<Home doubts={doubts?.total||0} analytics={analytics} receipts={receipts} onNavigate={navigate} loading={loading}/>}
+ {view==='home'&&<Home doubts={doubts?.total||0} onDelete={async id=>{await request('receipts/'+id,'DELETE');await reload();}} analytics={analytics} receipts={receipts} onNavigate={navigate} loading={loading}/>}
  {view==='review'&&<Review doubts={doubts?.items??null} total={doubts?.total||0} api={request} onResolved={reload}/>}
  {view==='pantry'&&<Pantry items={inventory} loading={loading}/>}
  <div hidden={view!=='capture'}><Capture api={request} onSaved={reload}/></div>

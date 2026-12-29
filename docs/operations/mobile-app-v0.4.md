@@ -29,9 +29,24 @@ públicamente el piloto. Docker limita hilos con OMP_THREAD_LIMIT=1.
 
 La extracción devuelve parsed_receipt y metadata del proveedor, con confianza
 OCR nula porque no se ha medido una probabilidad calibrada. La confianza del
-parser es distinta. Fotos ilegibles, formatos de ticket no reconocidos o totales
-inconsistentes piden nueva captura, sin reintroducción manual completa. No se
-promete cobertura universal de tickets españoles.
+parser es distinta. Una foto sin productos legibles pide repetirla o apuntar a
+mano. No se promete cobertura universal de tickets españoles.
+
+Desde 0.14.0, un total que no cuadra ya no descarta el ticket. La respuesta trae
+lo leído y, en `unread_lines`, los productos cuyo importe no se pudo leer. La
+pantalla deja cambiar tienda, fecha, descuentos, total y productos, y solo guarda
+cuando la suma coincide; el servidor lo comprueba otra vez. Mercadona, Lidl y
+Makro tienen formato propio. El resto se lee buscando «texto e importe» y todas
+sus líneas quedan por revisar. DIA, Carrefour y Condis se pueden elegir; cualquier
+otra se guarda como «Otra tienda», sin su nombre.
+
+Antes de guardar se consulta `GET /api/v1/receipt-duplicates`. Es un aviso: dos
+personas que guarden a la vez pueden duplicar un ticket, y entonces se borra uno.
+
+`DELETE /api/v1/receipts/{id}` borra el ticket y todo lo que salió de él en una
+transacción. No hay papelera: solo se recupera desde una copia de seguridad, que
+también lo conserva hasta que caduca. Los nombres de productos aprendidos se
+quedan.
 
 La extracción no escribe compras, no actualiza existencias y limpia archivos
 temporales. El original no se retiene en disco, BD ni object storage. Guardar

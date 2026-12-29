@@ -12,8 +12,10 @@ import tempfile
 import time
 import urllib.request
 import uuid
+from io import BytesIO
 from pathlib import Path
 
+from PIL import Image
 from playwright.sync_api import expect, sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -26,6 +28,15 @@ shots = Path(os.environ.get('UI_SCREENSHOT_DIR', '/tmp'))
 shots.mkdir(parents=True, exist_ok=True)
 folder = tempfile.TemporaryDirectory()
 url, family, code = f'sqlite:///{folder.name}/ui.db', uuid.uuid4(), secrets.token_urlsafe(32)
+TICKET = '''SYNTHETIC TEST DATA
+MERCADONA
+02/01/2025 10:15
+Descripcion P. Unit Importe
+1 OBJETO ALFA 2,00
+3 OBJETO BETA 1,10 330
+TOTAL (€) 5,30'''
+photo = BytesIO()
+Image.new('RGB', (300, 500), 'white').save(photo, format='PNG')
 engine = create_db_engine(url)
 initialize_database(engine)
 with create_session_factory(engine).begin() as session:
@@ -45,7 +56,9 @@ with socket.socket() as probe:
 base = f'http://localhost:{port}'
 server = subprocess.Popen(
     [sys.executable, '-c', 'import sys, uvicorn; from app.main import create_app; '
-     'uvicorn.run(create_app(ai_provider=object()), port=int(sys.argv[1]), log_level="warning")', str(port)], cwd=ROOT,
+     'from app.domain.ocr import OCRResult; '
+     'reader = type("Reader", (), {"extract": lambda self, image: OCRResult(sys.argv[2], provider="synthetic-test")})(); '
+     'uvicorn.run(create_app(ai_provider=object(), ocr_provider=reader), port=int(sys.argv[1]), log_level="warning")', str(port), TICKET], cwd=ROOT,
     env={**os.environ, 'PRODUCT_AI_ENABLED': '1', 'DATABASE_URL': url, 'JWT_SECRET': secrets.token_hex(32), 'FAMILY_BOOTSTRAP_ID': str(family),
          'FAMILY_INVITE_SHA256': hashlib.sha256(code.encode()).hexdigest(),
          'FAMILY_INVITE_EXPIRES_AT': str(time.time() + 3600)})
@@ -223,6 +236,44 @@ try:
         owner.get_by_role('button', name='Perfil de mi familia').click()
         owner.get_by_role('button', name='Crear mi enlace personal').click()
         expect(owner.get_by_role('heading', name='Tu enlace personal')).to_be_visible()
+        # A misread amount is corrected, a repeated receipt is announced and a wrong one is deleted.
+        def photograph(page):
+            page.get_by_role('button', name='Cámara', exact=True).click()
+            page.get_by_label('Fotografiar o seleccionar ticket').set_input_files(
+                {'name': 'synthetic.png', 'mimeType': 'image/png', 'buffer': photo.getvalue()})
+            expect(page.get_by_text('No hemos podido leer el importe.')).to_be_visible()
+            shot(page, 'ticket-correct')
+            page.get_by_label('Importe (€)').fill('3,30')
+            expect(page.get_by_text('Los productos y el total cuadran.')).to_be_visible()
+            page.get_by_role('button', name='Guardar ticket').click()
+
+        photograph(owner)
+        expect(owner.get_by_role('heading', name='Ticket guardado', exact=True)).to_be_visible()
+        photograph(owner)
+        expect(owner.get_by_text('Puede que ya lo tengas guardado.')).to_be_visible()
+        owner.get_by_label('Ticket repetido').scroll_into_view_if_needed()
+        shot(owner, 'ticket-repeated')
+        owner.get_by_role('button', name='Es otra compra, guardar').click()
+        expect(owner.get_by_role('heading', name='Ticket guardado', exact=True)).to_be_visible()
+        # Any other store by hand.
+        owner.get_by_role('button', name='Apuntar a mano').click()
+        owner.get_by_label('Tienda').select_option('dia')
+        owner.get_by_label('Producto', exact=True).fill('Naranjas sintéticas')
+        owner.get_by_label('Importe (€)').fill('4.40')
+        owner.get_by_role('button', name='Usar 4,40').click()
+        owner.get_by_role('button', name='Guardar ticket').click()
+        expect(owner.get_by_role('heading', name='Ticket guardado', exact=True)).to_be_visible()
+        owner.get_by_role('button', name='Inicio', exact=True).click()
+        spent = owner.locator('.spending-card')
+        expect(spent.get_by_text('15,00')).to_be_visible()
+        wrong = owner.locator('.receipt-row', has_text='5,30').first
+        wrong.locator('summary').click()
+        wrong.get_by_role('button', name='Borrar este ticket').click()
+        wrong.scroll_into_view_if_needed()
+        shot(owner, 'ticket-delete')
+        wrong.get_by_role('button', name='Sí, borrar ticket').click()
+        expect(spent.get_by_text('9,70')).to_be_visible()
+        expect(spent.get_by_text('2 tickets confirmados')).to_be_visible()
         # Turned off, the shared link creates nothing else.
         homes.get_by_role('button', name='Apagar enlace').click()
         expect(homes.get_by_text('El enlace de la beta está apagado.', exact=False)).to_be_visible()
@@ -250,4 +301,4 @@ finally:
     server.wait(10)
     engine.dispose()
     folder.cleanup()
-print('PASS: enter, stay after reload, reuse the link, leave, invite, revoke, separate homes, decide about AI and preview it in a real browser')
+print('PASS: correct, enter by hand, warn about and delete receipts; enter, stay after reload, reuse the link, leave, invite, revoke, separate homes, decide about AI and preview it in a real browser')
