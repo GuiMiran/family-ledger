@@ -21,4 +21,6 @@
 
 - OP-013 MUST · Vista previa de la IA: PRE familia autenticada con permiso vigente; POST textos, nombres, exclusiones con motivo y huella, sin escribir, reservar, registrar ni enviar nada; ERROR 409 si la IA está apagada o no disponible. US-014; AC-022.
 
-- OP-014 MUST · Gestionar casas: PRE sesión del operador; POST crear casa, persona y enlace en una transacción, listar, renovar el enlace de quien la lleva o cerrar todos sus accesos a la vez; ERROR 403 sin sesión del operador, 404 si no es una casa creada así y 409 al superar 20. US-015; AC-023.
+- OP-014 MUST · Gestionar casas: PRE sesión del operador; POST crear casa pendiente de nombre, persona y enlace en una transacción, listar, renovar el enlace de quien la lleva o cerrar todos sus accesos a la vez; ERROR 403 sin sesión del operador, 404 si no es una casa creada así y 409 al superar 20. US-015; AC-023.
+
+- OP-015 MUST · Dar de alta la casa: PRE sesión de quien la lleva; POST la casa recibe su nombre y deja de estar pendiente; repetir el mismo nombre no cambia nada; ERROR 403 para cualquier otra persona, 409 si ya tiene otro nombre y 422 si no es válido. US-015; AC-024.

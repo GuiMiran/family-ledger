@@ -4,6 +4,7 @@
 # @spectra OP-010
 # @spectra OP-011
 # @spectra OP-014
+# @spectra OP-015
 """Private links exchanged for a revocable device session; no public enrollment."""
 import hmac
 import math
@@ -46,7 +47,6 @@ class PersonRequest(BaseModel):
 
 class HomeRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    name: ShortName
     owner: ShortName
 
 
@@ -63,7 +63,11 @@ def person_view(member, devices, admin=False):
 
 def who(session, member):
     view = {"name": member.name, "admin": family_access.administers(session, member)}
-    return {**view, "operator": True} if member.role == "operator" else view
+    if member.role == "operator":
+        view["operator"] = True
+    elif family_access.awaits_registration(session, member):
+        view["setup"] = True
+    return view
 
 
 def set_cookie(response, token):
@@ -203,6 +207,21 @@ def install_access_routes(api, database):
             raise HTTPException(404, "Esa casa ya no está en la lista.")
         return owner
 
+    @api.put("/api/v1/access/home")
+    def register_home(body: PersonRequest, request: Request, family_id: uuid.UUID = Depends(current_family),
+                      session=Depends(database)):
+        found = None if request.headers.get("authorization") else cookie_member(request)
+        with session.begin():
+            owner = family_access.home_owner(session, family_id)
+            if found is None or owner is None or owner.id != found[0].id:
+                raise HTTPException(403, "Solo quien lleva la casa puede darla de alta.")
+            # The home may have been closed while waiting for the lock.
+            if family_access.find_session(session, request.cookies[SESSION_COOKIE], api.state.operator_link_sha256) is None:
+                raise HTTPException(401, "Tu acceso ya no está activo.")
+            if not family_access.register_home(session, owner, body.name):
+                raise HTTPException(409, "Esta casa ya está dada de alta.")
+            return {"member": who(session, owner)}
+
     @api.get("/api/v1/access/homes")
     def homes(_: uuid.UUID = Depends(operator_family), session=Depends(database)):
         return {"homes": list(home_view(session, None))}
@@ -210,7 +229,7 @@ def install_access_routes(api, database):
     @api.post("/api/v1/access/homes", status_code=201)
     def create_home(body: HomeRequest, family_id: uuid.UUID = Depends(operator_family), session=Depends(database)):
         with session.begin():
-            added = family_access.add_home(session, family_id, body.name, body.owner)
+            added = family_access.add_home(session, family_id, body.owner)
             if added is None:
                 raise HTTPException(409, "Ya hay 20 casas.")
             return {"home": next(home_view(session, added[0])), "invitation": added[1]}

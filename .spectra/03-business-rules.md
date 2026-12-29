@@ -29,4 +29,4 @@
 
 - BR-019 MUST: Solo puede salir hacia la IA el texto de una duda propia, confirmada y sin propuesta, y hasta 8 nombres de productos visibles parecidos. Un texto o nombre con posibles datos personales, o de más de 120 caracteres, se excluye entero. Máximo 40 textos por consulta. AC-022.
 
-- BR-020 MUST: Solo la sesión del operador crea, renueva o cierra casas, hasta 20. Cada casa es una familia nueva y vacía, administrada por una persona que solo gestiona los accesos de esa casa. El operador ve el nombre de la casa, quién la lleva y su último acceso, nunca compras ni personas invitadas. Cerrar una casa conserva sus datos. AC-023.
+- BR-020 MUST: Solo la sesión del operador crea, renueva o cierra casas, hasta 20. Cada casa es una familia nueva y vacía, a la que da nombre una sola vez, al entrar, la persona que la lleva; está administrada por una persona que solo gestiona los accesos de esa casa. El operador ve el nombre de la casa, quién la lleva y su último acceso, nunca compras ni personas invitadas. Cerrar una casa conserva sus datos. AC-023 y AC-024.

@@ -12,10 +12,11 @@ from app.infrastructure.db.session import create_db_engine
 from tests.test_family_access import CODE, SECRET, device, digest, enter, home, inside, invite  # noqa: F401
 
 HOMES = '/api/v1/access/homes'
+HOME = '/api/v1/access/home'
 
 
-def create(admin, name='Casa sintética B', owner='Hermano sintético'):
-    response = admin.post(HOMES, json={'name': name, 'owner': owner})
+def create(admin, owner='Hermano sintético'):
+    response = admin.post(HOMES, json={'owner': owner})
     assert response.status_code == 201, response.text
     return response.json()['home'], response.json()['invitation']
 
@@ -36,10 +37,18 @@ def test_new_home_starts_empty_and_data_never_crosses(home):  # noqa: F811
     api, _, _ = home
     admin, _ = enter(api, CODE)
     mine = buy(admin, 'MINE')
-    row, code = create(admin, '  Casa de   prueba ', 'Hermano')
-    assert row['name'] == 'Casa de prueba' and row['owner'] == 'Hermano' and row['last_seen_at'] is None
+    row, code = create(admin, '  Hermano ')
+    assert row['name'] == '' and row['owner'] == 'Hermano' and row['last_seen_at'] is None
     brother, answer = enter(api, code)
-    assert answer.json()['member'] == {'name': 'Hermano', 'admin': True}
+    assert answer.json()['member'] == {'name': 'Hermano', 'admin': True, 'setup': True}
+    # Until it is finished, every way back in asks again.
+    assert brother.get('/api/v1/access/session').json()['member']['setup'] is True
+    assert enter(api, code)[1].json()['member']['setup'] is True
+    done = brother.put(HOME, json={'name': '  Casa de   prueba '})
+    assert done.status_code == 200 and done.json()['member'] == {'name': 'Hermano', 'admin': True}
+    assert brother.get('/api/v1/access/session').json()['member'] == {'name': 'Hermano', 'admin': True}
+    assert enter(api, code)[1].json()['member'] == {'name': 'Hermano', 'admin': True}
+    assert admin.get(HOMES).json()['homes'][0]['name'] == 'Casa de prueba'
     assert brother.get('/api/v1/receipts').json() == [] and brother.get('/api/v1/inventory').json()['items'] == []
     assert brother.get('/api/v1/shopping/profile').json()['family_name'] == 'Casa de prueba'
     assert brother.get(f'/api/v1/receipts/{mine}').status_code == 404
@@ -80,7 +89,7 @@ def test_only_the_operator_manages_homes(home):  # noqa: F811
     bearer.headers['Authorization'] = 'Bearer ' + issue_family_token(SECRET, family_id)
     for client, status in ((enter(api, code)[0], 403), (enter(api, link)[0], 403), (bearer, 403), (device(api), 401)):
         assert client.get(HOMES).status_code == status
-        assert client.post(HOMES, json={'name': 'X', 'owner': 'Y'}).status_code == status
+        assert client.post(HOMES, json={'owner': 'Y'}).status_code == status
         assert client.post(f"{HOMES}/{row['id']}/link").status_code == status
         assert client.delete(f"{HOMES}/{row['id']}").status_code == status
     # The operator's own family and unknown ids are not homes.
@@ -106,7 +115,7 @@ def test_closing_a_home_stops_everyone_there_and_keeps_its_data(home):  # noqa: 
     api, _, _ = home
     admin, _ = enter(api, CODE)
     row, code = create(admin)
-    _, other_code = create(admin, 'Casa sintética C', 'Hermana sintética')
+    _, other_code = create(admin, 'Hermana sintética')
     brother, _ = enter(api, code)
     _, link = invite(brother)
     _, unopened = invite(brother, 'Sin abrir')
@@ -149,8 +158,8 @@ def test_expired_unopened_link_is_shown_as_no_access(home):  # noqa: F811
     assert admin.get(HOMES).json()['homes'][0]['has_access'] is False
 
 
-@pytest.mark.parametrize('body', [{'name': '', 'owner': 'A'}, {'name': 'A', 'owner': ' '}, {'name': 'x' * 61, 'owner': 'A'},
-                                  {'name': 'A'}, {'name': 'A', 'owner': 'B', 'family_id': str(uuid.uuid4())}])
+@pytest.mark.parametrize('body', [{}, {'owner': ' '}, {'owner': 'x' * 61}, {'owner': 'A', 'name': 'B'},
+                                  {'owner': 'A', 'family_id': str(uuid.uuid4())}])
 def test_invalid_homes_create_nothing(home, body):  # noqa: F811
     api, _, _ = home
     admin, _ = enter(api, CODE)
@@ -163,8 +172,8 @@ def test_number_of_homes_is_bounded(home):  # noqa: F811
     api, _, _ = home
     admin, _ = enter(api, CODE)
     for number in range(20):
-        create(admin, f'Casa {number}')
-    assert admin.post(HOMES, json={'name': 'Otra', 'owner': 'Otra'}).status_code == 409
+        create(admin, f'Persona {number}')
+    assert admin.post(HOMES, json={'owner': 'Otra'}).status_code == 409
     with api.state.sessions() as session:
         assert len(session.scalars(select(Family.id)).all()) == 21
 
@@ -176,3 +185,31 @@ def test_released_database_gains_only_the_new_table(tmp_path):
     with engine.connect() as connection:
         assert connection.execute(select(FamilyHome.family_id)).all() == []
     engine.dispose()
+
+
+def test_only_the_person_in_charge_registers_the_home_once(home):  # noqa: F811
+    api, family_id, _ = home
+    admin, _ = enter(api, CODE)
+    _, code = create(admin)
+    brother, _ = enter(api, code)
+    partner, _ = enter(api, invite(brother)[1])
+    bearer = device(api)
+    bearer.headers['Authorization'] = 'Bearer ' + issue_family_token(SECRET, family_id)
+    for client, status in ((admin, 403), (partner, 403), (bearer, 403), (device(api), 401)):
+        assert client.put(HOME, json={'name': 'Ajena'}).status_code == status
+    for wrong in ({'name': ' '}, {'name': 'x' * 61}, {}, {'name': 'A', 'family_id': str(family_id)}):
+        assert brother.put(HOME, json=wrong).status_code == 422
+    assert brother.put(HOME, json={'name': 'Casa B'}, headers={'X-Family-Ledger': ''}).status_code == 403
+    # A repeated tap is harmless; a different name is not a second registration.
+    assert [brother.put(HOME, json={'name': name}).status_code for name in ('Casa B', 'Casa B', 'Casa C')] == [200, 200, 409]
+    assert admin.get(HOMES).json()['homes'][0]['name'] == 'Casa B'
+    assert admin.get('/api/v1/shopping/profile').json()['family_name'] != 'Casa B'
+
+
+def test_homes_named_by_the_previous_version_are_not_asked_again(home):  # noqa: F811
+    api, _, _ = home
+    admin, _ = enter(api, CODE)
+    row, code = create(admin)
+    with api.state.sessions.begin() as session:
+        session.execute(update(Family).where(Family.id == uuid.UUID(row['id'])).values(name='Casa 0.9'))
+    assert 'setup' not in enter(api, code)[1].json()['member']
