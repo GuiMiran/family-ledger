@@ -11,9 +11,10 @@ from datetime import date, datetime, timezone
 from decimal import Decimal
 
 from sqlalchemy import (
-    Boolean, CheckConstraint, Date, DateTime, ForeignKey, Index, Numeric,
-    SmallInteger, String, Text, TypeDecorator, UniqueConstraint,
+    BigInteger, Boolean, CheckConstraint, Date, DateTime, ForeignKey, Index, Integer, Numeric,
+    SmallInteger, String, Text, TypeDecorator, UniqueConstraint, text,
 )
+from sqlalchemy.dialects import postgresql, sqlite
 from sqlalchemy.dialects.postgresql import JSONB, UUID as PG_UUID
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
@@ -73,6 +74,12 @@ class TimestampMixin:
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=_now, onupdate=_now
     )
+
+
+def insert_missing(session, model, **values) -> None:
+    """Insert a row unless its key exists, without failing when two requests race."""
+    dialect = postgresql if session.get_bind().dialect.name == "postgresql" else sqlite
+    session.execute(dialect.insert(model).values(**values).on_conflict_do_nothing())
 
 
 # ────────────────────── Identidad ──────────────────────
@@ -325,3 +332,42 @@ class AccessSession(TimestampMixin, Base):
     member_id: Mapped[uuid.UUID] = mapped_column(GUID, ForeignKey("family_members.id"))
     token_sha256: Mapped[str] = mapped_column(String(64), unique=True)
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+# @spectra BR-017
+class AISettings(TimestampMixin, Base):
+    """Family permission for AI. No row means off."""
+    __tablename__ = "ai_settings"
+    family_id: Mapped[uuid.UUID] = mapped_column(GUID, ForeignKey("families.id"), primary_key=True)
+    enabled: Mapped[bool] = mapped_column(Boolean, default=False)
+    notice_version: Mapped[int] = mapped_column(Integer)
+
+
+# @spectra BR-018
+class AIBudget(TimestampMixin, Base):
+    """Committed spending of one UTC month for the whole service or one family."""
+    __tablename__ = "ai_budgets"
+    __table_args__ = (CheckConstraint("committed_micros >= 0", name="ck_ai_budget_committed"),)
+    month: Mapped[str] = mapped_column(String(7), primary_key=True)
+    scope: Mapped[str] = mapped_column(String(36), primary_key=True)
+    committed_micros: Mapped[int] = mapped_column(BigInteger, default=0)
+
+
+class AICall(TimestampMixin, Base):
+    """Cost record of one call. It never stores texts, names or answers."""
+    __tablename__ = "ai_calls"
+    __table_args__ = (
+        CheckConstraint("status IN ('in_flight','settled','unknown')", name="ck_ai_call_status"),
+        Index("uq_ai_call_in_flight", "family_id", unique=True,
+              postgresql_where=text("status = 'in_flight'"), sqlite_where=text("status = 'in_flight'")),
+    )
+    id: Mapped[uuid.UUID] = mapped_column(GUID, primary_key=True, default=uuid.uuid4)
+    family_id: Mapped[uuid.UUID] = mapped_column(GUID, ForeignKey("families.id"))
+    month: Mapped[str] = mapped_column(String(7))
+    model: Mapped[str] = mapped_column(String(64))
+    status: Mapped[str] = mapped_column(String(16))
+    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    reserved_micros: Mapped[int] = mapped_column(BigInteger)
+    cost_micros: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    input_tokens: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    output_tokens: Mapped[int | None] = mapped_column(Integer, nullable=True)

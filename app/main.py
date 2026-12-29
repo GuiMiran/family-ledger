@@ -18,6 +18,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session
+from app.application.ai_budget import load_config
 from app.application.receipt_commands import validated_receipt, request_digest, project_confirmed
 from app.application.receipt_ingestion import ReceiptIngestionService
 from app.core.auth import current_family
@@ -40,8 +41,8 @@ def receipt_view(receipt):
                        "product_id": str(x.product_id) if x.product_id else None}
                       for x in sorted(receipt.lines, key=lambda row: row.line_number)]}
 
-def create_app(database_url=None, jwt_secret=None, *, initialize_schema=False, shopping_collector=None, ocr_provider=None):
-    api = FastAPI(title="Family Ledger API", version="0.6.0", description="Cada euro tiene un propósito.")
+def create_app(database_url=None, jwt_secret=None, *, initialize_schema=False, shopping_collector=None, ocr_provider=None, ai_provider=None):
+    api = FastAPI(title="Family Ledger API", version="0.7.0", description="Cada euro tiene un propósito.")
     @api.middleware("http")
     async def private_cache_policy(request, call_next):
         response = await call_next(request)
@@ -51,6 +52,8 @@ def create_app(database_url=None, jwt_secret=None, *, initialize_schema=False, s
     url = database_url or os.environ.get("DATABASE_URL")
     api.state.jwt_secret = jwt_secret if jwt_secret is not None else os.environ.get("JWT_SECRET")
     api.state.operator_link_sha256 = None
+    # Without a provider AI stays off whatever the configuration says; this version ships none.
+    api.state.ai_config = load_config(os.environ) if ai_provider is not None else None
     api.state.engine = create_db_engine(url) if url else None
     api.state.sessions = create_session_factory(api.state.engine) if api.state.engine else None
     if initialize_schema and api.state.engine is not None:
@@ -201,6 +204,8 @@ def create_app(database_url=None, jwt_secret=None, *, initialize_schema=False, s
     install_capture_routes(api, database, ocr_provider)
     from app.api.product_reviews import install_product_review_routes
     install_product_review_routes(api, database)
+    from app.api.ai_settings import install_ai_settings_routes
+    install_ai_settings_routes(api, database)
     from app.api.shopping import install_shopping_routes
     install_shopping_routes(api, database, shopping_collector)
     from pathlib import Path

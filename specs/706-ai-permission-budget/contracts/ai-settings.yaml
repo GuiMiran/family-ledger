@@ -1,0 +1,40 @@
+openapi: 3.1.0
+info: {title: Family AI permission, version: 0.7.0}
+paths:
+  /api/v1/ai/settings:
+    get:
+      summary: Current permission and this month's use for the caller's family
+      responses:
+        '200': {description: Settings, content: {application/json: {schema: {$ref: '#/components/schemas/Settings'}}}}
+        '401': {description: No valid access}
+        '403': {description: Family not provisioned}
+    put:
+      summary: Turn on (administration session only) or off (anyone in the family)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [enabled]
+              properties:
+                enabled: {type: boolean}
+                notice_version: {type: integer, description: Required when turning on}
+      responses:
+        '200': {description: Settings after the change, content: {application/json: {schema: {$ref: '#/components/schemas/Settings'}}}}
+        '403': {description: Turning on without an administration session}
+        '409': {description: AI is not available, or the notice read is not the current one}
+        '422': {description: Invalid body}
+components:
+  schemas:
+    Settings:
+      type: object
+      required: [available, enabled, can_enable, notice_version, used_usd, limit_usd]
+      properties:
+        available: {type: boolean, description: A provider is installed and the operator turned the service on}
+        enabled: {type: boolean, description: Available, turned on and accepted under the current notice}
+        can_enable: {type: boolean}
+        notice_version: {type: integer}
+        used_usd: {type: string, description: 'Reserved plus settled cost of this UTC month, two decimals, rounded up'}
+        limit_usd: {type: [string, 'null'], description: Null while unavailable}
